@@ -1,0 +1,260 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "GOAPPlanner.h"
+#include "GOAPAction.h"
+#include "GOAPMonster.h"
+
+bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
+{
+	for(int i = 0; i < Monster->AvailableActions.Num(); i++)
+	{
+		Monster->AvailableActions[i]->Reset();
+	}
+
+	
+	GOAPNode* GoalNode = new GOAPNode();
+	TArray<TTuple<STATE_KEY, int, char>> GoalConditions = Monster->PickGoal();
+	TMap<STATE_KEY, int> GoalState;
+	for(TTuple<STATE_KEY, int, char> Condition : GoalConditions)
+	{
+		GoalState.Add(Condition.Get<0>(), Condition.Get<1>());
+	}
+	GoalNode->State = GoalState;
+	GoalNode->Action = nullptr;
+	GoalNode->RunningCost = 0;
+	GoalNode->Parent = nullptr;
+
+	
+	GOAPNode* StartNode = new GOAPNode();
+	StartNode->State = Monster->GetWorldState();
+	StartNode->Action = nullptr;
+	StartNode->RunningCost = 0;
+	StartNode->Parent = nullptr;
+	
+	TArray<GOAPNode*> Open;
+	TArray<GOAPNode*> Closed;
+
+	if(bForwardSearch)
+	{
+		Open.Push(StartNode);
+	}
+	else
+	{
+		Open.Push(GoalNode);
+	}
+
+	int MaxRunningCost = 5;
+
+	while (Open.Num() > 0)
+	{
+		float SmallestF = Open[0]->RunningCost + NodeHeuristic(StartNode->State, Open[0]->State, GoalConditions);
+		int SmallestFIndex = 0;
+		
+		for(int i = 1; i < Open.Num(); i++)
+		{
+			int CurrentF = Open[i]->RunningCost + NodeHeuristic(StartNode->State, Open[i]->State, GoalConditions);
+			if(CurrentF < SmallestF)
+			{
+				SmallestF = CurrentF;
+				SmallestFIndex = i;
+			}
+		}
+		
+		GOAPNode* CurrentNode = Open[SmallestFIndex];
+		Open.RemoveAt(SmallestFIndex);
+		Closed.Add(CurrentNode);
+
+		if(CurrentNode->RunningCost > MaxRunningCost)
+		{
+			return false;
+		}
+
+		
+		if(IsGoal(StartNode->State, CurrentNode->State,GoalConditions))
+		{
+			TArray<GOAPAction*> ActionsToTake;
+			while(CurrentNode->Parent)
+			{
+				ActionsToTake.Add(CurrentNode->Action);
+				CurrentNode = CurrentNode->Parent;
+			}
+			
+			for(int i = 0; i < ActionsToTake.Num(); i++)
+			{
+				Monster->PlannedActions.Enqueue(ActionsToTake[i]);
+			}
+			return true;
+		}
+
+		
+		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Monster);
+
+		for(int i = 0; i < ConnectedNodes.Num(); i++)
+		{
+			int OpenTempTracker = 0;
+			int ClosedTempTracker = 0;
+			
+			for(int j = 0; j < Open.Num(); j++)
+			{
+				if(!SameState(Open[j]->State, ConnectedNodes[i]->State))
+				{
+					OpenTempTracker++;
+				}
+			}
+			for(int j = 0; j < Closed.Num(); j++)
+			{
+				if(!SameState(Closed[j]->State, ConnectedNodes[i]->State))
+				{
+					ClosedTempTracker++;
+				}
+			}
+			if(ClosedTempTracker == Closed.Num())
+			{
+				int PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
+				bool bPossibleGBetter = false;
+				if(OpenTempTracker == Open.Num())
+				{
+					Open.Add(ConnectedNodes[i]);
+					bPossibleGBetter = true;
+				}
+				else if(PossibleG < ConnectedNodes[i]->RunningCost)
+				{
+					bPossibleGBetter = true;
+				}
+				if(bPossibleGBetter)
+				{
+					ConnectedNodes[i]->Parent = CurrentNode;
+					ConnectedNodes[i]->RunningCost = PossibleG;
+				}
+			}
+		}
+	}
+	
+	return false;
+}
+
+bool GOAPPlanner::IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>& CurrentState, TArray<TTuple<STATE_KEY, int, char>>& GoalConditions)
+{
+	if(GoalConditions.IsEmpty())
+	{
+		return false;
+	}
+	
+	TSet<STATE_KEY> CheckKeys;
+	for(TTuple<STATE_KEY, int, char> GoalCondition : GoalConditions)
+	{
+		CheckKeys.Add(GoalCondition.Get<0>());
+		if(CurrentState.Contains(GoalCondition.Get<0>()))
+		{
+			if(GoalCondition.Get<2>() == '<')
+			{
+				if(*CurrentState.Find(GoalCondition.Get<0>()) < *StartState.Find(GoalCondition.Get<0>()))
+				{
+					return false;
+				}
+			}
+			else if(GoalCondition.Get<2>() == '>')
+			{
+				if(*CurrentState.Find(GoalCondition.Get<0>()) > *StartState.Find(GoalCondition.Get<0>()))
+				{
+					return false;
+				}
+			}
+			else if(GoalCondition.Get<2>() == '=')
+			{
+				if(*CurrentState.Find(GoalCondition.Get<0>()) != *StartState.Find(GoalCondition.Get<0>()))
+				{
+					return false;
+				}
+			}
+		}
+	}
+	
+	for (auto& Pair : StartState)
+	{
+		if (CheckKeys.Contains(Pair.Key))
+			continue;
+		
+		int* StartValue = &Pair.Value;
+		if (!StartValue || *StartValue != *CurrentState.Find(Pair.Key))
+			return false;
+	}
+	
+	return true;
+}
+
+bool GOAPPlanner::SameState(TMap<STATE_KEY, int>& Conditions, TMap<STATE_KEY, int>& State)
+{
+	for(TTuple<STATE_KEY, int> Condition : Conditions)
+	{
+		int* CurrentStateCondition = State.Find(Condition.Key);
+
+		if(CurrentStateCondition)
+		{
+			if(Condition.Value != *CurrentStateCondition)
+			{
+				return false;
+			}
+		}
+		else
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+int GOAPPlanner::NodeHeuristic(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>& State, TArray<TTuple<STATE_KEY, int, char>>& GoalConditions)
+{
+	int Heuristic = 0;
+	for(TTuple<STATE_KEY, int, char> GoalCondition : GoalConditions)
+	{
+		if(StartState.Contains(GoalCondition.Get<0>()))
+		{
+			if(GoalCondition.Get<2>() == '<')
+			{
+				if(*State.Find(GoalCondition.Get<0>()) < *StartState.Find(GoalCondition.Get<0>()))
+				{
+					Heuristic++;
+				}
+			}
+			else if(GoalCondition.Get<2>() == '>')
+			{
+				if(*State.Find(GoalCondition.Get<0>()) > *StartState.Find(GoalCondition.Get<0>()))
+				{
+					Heuristic++;
+				}
+			}
+			else if(GoalCondition.Get<2>() == '=')
+			{
+				if(*State.Find(GoalCondition.Get<0>()) != *StartState.Find(GoalCondition.Get<0>()))
+				{
+					Heuristic++;
+				}
+			}
+		}
+	}
+	return Heuristic;
+}
+
+//---------------------------------------------- YOUR CODE HERE ----------------------------------------------//
+TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, AGOAPMonster* Monster)
+{
+	TArray<GOAPNode*> ConnectedNodes;
+
+	for (auto* Action: Monster->AvailableActions) {
+		if (!Action->SetupAction(Monster))
+			continue;
+	
+		if (Action->CheckPreconditions(Monster, Node->State)) {
+			GOAPNode* Neighbor = new GOAPNode();
+			Neighbor->Action = Action;
+			Neighbor->State = Node->State;
+			Action->ApplyEffects(Monster, Neighbor->State);
+			ConnectedNodes.Add(Neighbor);
+		}
+	}
+	
+	return ConnectedNodes;
+}

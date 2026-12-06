@@ -1,0 +1,114 @@
+# ==============================================================================
+# 1. Unreal Engine 生成目录（本地缓存、中间文件、二进制产物）
+# ==============================================================================
+/Binaries/
+/DerivedDataCache/
+/LocalDerivedDataCache/
+/Intermediate/
+/Saved/
+/WebRemote/
+/Script/
+/Builds/
+
+# Build 目录：默认仅忽略构建回执等临时产物，保留图标/平台配置/PakBlacklist
+/Build/Receipts/
+/Build/*/FileOpenOrder/
+# 如果确定要把 Build/ 下所有打包输出都忽略、只保留白名单资源，可改用下面这组规则：
+# /Build/**
+# !/Build/**/
+# !/Build/*/PakBlacklist*.txt
+# !/Build/**/*.ico
+# !/Build/**/*.png
+# !/Build/**/*.jpg
+# !/Build/**/*.xml
+
+# ==============================================================================
+# 2. 插件与 GameFeatures 生成目录（含嵌套插件目录如 Plugins/GameFeatures/...）
+# ==============================================================================
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+Plugins/**/Saved/
+Plugins/**/DerivedDataCache/
+Plugins/**/Build/Receipts/
+
+# ==============================================================================
+# 3. Platforms 扩展平台目录
+# ==============================================================================
+Platforms/*/Binaries/
+Platforms/*/Intermediate/
+Platforms/*/Saved/
+Platforms/*/Build/Receipts/
+
+# ==============================================================================
+# 4. IDE 与编辑器用户文件（VS / Rider / VS Code / Xcode）
+# ==============================================================================
+# Visual Studio（不要忽略 .vsconfig，建议提交以同步团队所需 VS 组件）
+.vs/
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+*.user
+*.aps
+*.ncb
+*.ipch
+
+# JetBrains Rider
+.idea/
+*.sln.DotSettings.user
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Xcode (macOS / iOS)
+*.xcodeproj/
+*.xcworkspace/
+
+# ==============================================================================
+# 5. 编译中间产物与可执行/库文件
+# ==============================================================================
+*.slo
+*.lo
+*.o
+*.obj
+*.gch
+*.pch
+*.so
+*.dylib
+*.dll
+*.lai
+*.la
+*.a
+*.lib
+*.exe
+*.out
+*.app
+*.ipa
+*.pdb
+*.dSYM/
+*.mod
+
+# 例外：保留 ThirdParty 目录下的第三方预编译库（防止误伤接入的外部 SDK）
+!**/ThirdParty/**/*.dll
+!**/ThirdParty/**/*.lib
+!**/ThirdParty/**/*.so
+!**/ThirdParty/**/*.dylib
+!**/ThirdParty/**/*.a
+
+# ==============================================================================
+# 6. 美术源目录临时导出与系统垃圾文件
+# ==============================================================================
+SourceArt/**/*.png
+SourceArt/**/*.tga
+
+# Windows / macOS 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.bak

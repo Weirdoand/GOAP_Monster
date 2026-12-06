@@ -1,0 +1,60 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "GOAP_AttackAction.h"
+
+#include "GOAPMonster.h"
+#include "Kismet/GameplayStatics.h"
+
+bool GOAP_AttackAction::IsActionDone()
+{
+	return isDone;
+}
+
+bool GOAP_AttackAction::SetupAction(AGOAPMonster* Monster)
+{
+	return true;
+}
+
+bool GOAP_AttackAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+{
+	bool 
+	if (int* val = CurrentState.Find(STATE_KEY::IsTargetDead))
+		return *val > 0;
+	
+	return false;
+}
+
+void GOAP_AttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState)
+{
+	SuccessorState.Add(STATE_KEY::IsTargetDead, 0);
+}
+
+bool GOAP_AttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)
+{
+	UE_LOG(LogTemp, Warning, TEXT("GOAP_ATTACKACTION"));
+	isDone = true;
+	Monster->TargetActor = nullptr;
+	return true;
+}
+
+bool GOAP_AttackAction::RequiresInRange()
+{
+	return true;
+}
+
+void GOAP_AttackAction::SetTarget(AGOAPMonster* Monster)
+{
+	Target = Cast<AActor>(UGameplayStatics::GetPlayerCharacter(Monster->GetWorld(), 0));
+}
+
+void GOAP_AttackAction::Reset()
+{
+	GOAPAction::Reset();
+	isDone = false;
+}
+
+GOAP_AttackAction::GOAP_AttackAction()
+{
+	ActionCost = 1.0f;
+}
