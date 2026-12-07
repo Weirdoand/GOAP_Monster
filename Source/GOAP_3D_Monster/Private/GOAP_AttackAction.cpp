@@ -18,16 +18,18 @@ bool GOAP_AttackAction::SetupAction(AGOAPMonster* Monster)
 
 bool GOAP_AttackAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
 {
-	bool 
 	if (int* val = CurrentState.Find(STATE_KEY::IsTargetDead))
+	{
 		return *val > 0;
-	
+	}
 	return false;
 }
 
 void GOAP_AttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState)
 {
 	SuccessorState.Add(STATE_KEY::IsTargetDead, 0);
+	SuccessorState.Add(STATE_KEY::HasWeapon, 1);
+	SuccessorState.Add(STATE_KEY::HasTarget, 1);
 }
 
 bool GOAP_AttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)

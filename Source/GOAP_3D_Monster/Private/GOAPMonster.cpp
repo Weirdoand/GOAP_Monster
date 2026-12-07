@@ -2,6 +2,7 @@
 
 #include "GOAP_AttackAction.h"
 #include "GOAP_MoveToTargetAction.h"
+#include "GOAP_PickUpWeaponAction.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -73,6 +74,7 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 	
 	WorldState.Add(STATE_KEY::IsHungry, 0);
 	WorldState.Add(STATE_KEY::HealthLow, 0);
+	WorldState.Add(STATE_KEY::HasWeapon, bHasWeapon);
 	
 	return WorldState;
 }
@@ -100,7 +102,7 @@ void AGOAPMonster::OnMoveEnter()
 		
 		if (MonsterAIController != nullptr)
 		{
-			float AcceptanceRadius = 150.0f;
+			float AcceptanceRadius = 50.0f;
 			MonsterAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius);
 		}
 	}
@@ -212,5 +214,6 @@ void AGOAPMonster::AddActions()
 {
 	//AvailableActions.Add(new GOAP_MoveToTargetAction());
 	AvailableActions.Add(new GOAP_AttackAction());
+	AvailableActions.Add(new GOAP_PickUpWeaponAction());
 }
 

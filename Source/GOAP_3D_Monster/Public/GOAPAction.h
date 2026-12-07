@@ -30,17 +30,16 @@ public:
 	//Called by the FSM when executing a planned action
 	//Returns true if the action has finished executing, false otherwise
 	virtual bool IsActionDone() = 0;
-
-	//This checks to see if the action is valid for the agent @param Monster
-	//Returns true if the action is valid for the agent, false otherwise
+	
+	// 判断是否需要这个Action(拾取武器举例子, 如果场景内没有武器则直接无需执行这个Action了)
+	// 这个函数就是判断场景内是否存在武器的
 	virtual bool SetupAction(AGOAPMonster* Monster) = 0;
-
-	//If applied in a forward direction, check to see if preconditions are met in current state
-	//If applied in a backward direction, check if the effects are met in the current state
+	
+	// 判断是否需要执行这个Action(反向索引中直接判断Action执行后的效果)
 	virtual bool CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState) = 0;
-
-	//If applied in a forward direction, apply effects to current state
-	//If applied in a backward direction, apply preconditions to current state
+	
+	// 处理原状态的逻辑, 例如拾取武器那么需要在这里将武器设置为未拾取的状态
+	// 还原原始状态
 	virtual void ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState) = 0;
 
 	//This is called by the FSM to execute a planned action

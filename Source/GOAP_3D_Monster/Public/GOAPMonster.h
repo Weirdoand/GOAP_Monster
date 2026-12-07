@@ -36,6 +36,11 @@ public:
 	// 攻击距离
 	UPROPERTY()
 	int32 InAttackRange;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	AActor* WeaponActor;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	bool bHasWeapon = false;
+	
 public:	
 	virtual void Tick(float DeltaTime) override;
 	
@@ -69,4 +74,5 @@ public:
 	// 初始化怪物可用动作集
 	void AddActions();
 	bool bActionAdded = false;
+	
 };

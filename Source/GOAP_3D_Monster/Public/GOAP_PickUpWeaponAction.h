@@ -8,7 +8,7 @@
 /**
  * 
  */
-class GOAP_3D_MONSTER_API GOAP_PickUpWeaponAction : GOAPAction
+class GOAP_3D_MONSTER_API GOAP_PickUpWeaponAction : public GOAPAction
 {
 public:
 	virtual void Reset() override;
@@ -21,4 +21,5 @@ public:
 	virtual void SetTarget(AGOAPMonster* Monster) override;
 
 	GOAP_PickUpWeaponAction();
+	bool isDone = false;
 };

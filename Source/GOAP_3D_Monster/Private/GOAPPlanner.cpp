@@ -12,7 +12,6 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 		Monster->AvailableActions[i]->Reset();
 	}
 
-	
 	GOAPNode* GoalNode = new GOAPNode();
 	TArray<TTuple<STATE_KEY, int, char>> GoalConditions = Monster->PickGoal();
 	TMap<STATE_KEY, int> GoalState;
@@ -24,7 +23,6 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 	GoalNode->Action = nullptr;
 	GoalNode->RunningCost = 0;
 	GoalNode->Parent = nullptr;
-
 	
 	GOAPNode* StartNode = new GOAPNode();
 	StartNode->State = Monster->GetWorldState();
@@ -87,7 +85,6 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 			return true;
 		}
 
-		
 		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Monster);
 
 		for(int i = 0; i < ConnectedNodes.Num(); i++)
@@ -171,14 +168,21 @@ bool GOAPPlanner::IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>&
 		}
 	}
 	
-	for (auto& Pair : StartState)
+	for (auto& Pair : CurrentState)
 	{
-		if (CheckKeys.Contains(Pair.Key))
+		int* CurrentValue = &Pair.Value;
+		if (CheckKeys.Contains(Pair.Key) || !CurrentValue)
 			continue;
 		
-		int* StartValue = &Pair.Value;
-		if (!StartValue || *StartValue != *CurrentState.Find(Pair.Key))
+		if (int* val = StartState.Find(Pair.Key))
+		{
+			if (*CurrentValue != *val)
+				return false;
+		}
+		else if (*CurrentValue > 0)
+		{
 			return false;
+		}
 	}
 	
 	return true;
