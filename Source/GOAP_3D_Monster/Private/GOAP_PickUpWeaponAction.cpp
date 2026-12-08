@@ -8,23 +8,22 @@
 void GOAP_PickUpWeaponAction::Reset()
 {
 	GOAPAction::Reset();
-	isDone = false;
 }
-
-bool GOAP_PickUpWeaponAction::IsActionDone()
-{
-	return isDone;
-}
-
-bool GOAP_PickUpWeaponAction::SetupAction(AGOAPMonster* Monster)
-{
-	return true;
-}
-
-bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
-{
-	if (int* val = CurrentState.Find(STATE_KEY::HasWeapon))
-	{
+    
+    bool GOAP_PickUpWeaponAction::IsActionDone()
+    {
+    	return bIsDone;
+    }
+    
+    bool GOAP_PickUpWeaponAction::SetupAction(AGOAPMonster* Monster)
+    {
+    	return Monster->WeaponActor != nullptr;
+    }
+    
+    bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+    {
+    	if (int* val = CurrentState.Find(STATE_KEY::HasWeapon))
+    	{
 		return *val > 0;
 	}
 	
@@ -43,7 +42,7 @@ bool GOAP_PickUpWeaponAction::Tick(AGOAPMonster* Monster, float DeltaTime)
 	Monster->InAttackRange = 150;
 	Monster->bHasWeapon = true;
 	
-	isDone = true;
+	bIsDone = true;
 	return true;
 }
 

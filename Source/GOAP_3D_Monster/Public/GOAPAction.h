@@ -22,6 +22,8 @@ public:
 	bool bInRange;
 
 	float ActionCost;
+	
+	bool bIsDone;
 
 	//Called by GOAPPlanner
 	//As Actions are objects, they need to be reinitialised every time GOAPPlanner::Plan is called

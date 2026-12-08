@@ -17,4 +17,5 @@ void GOAPAction::Reset()
 {
 	bInRange = false;
 	Target = nullptr;
+	bIsDone = false;
 }

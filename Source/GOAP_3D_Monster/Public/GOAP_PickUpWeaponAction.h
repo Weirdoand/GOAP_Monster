@@ -21,5 +21,4 @@ public:
 	virtual void SetTarget(AGOAPMonster* Monster) override;
 
 	GOAP_PickUpWeaponAction();
-	bool isDone = false;
 };

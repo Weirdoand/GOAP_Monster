@@ -21,6 +21,4 @@ public:
 	virtual void Reset() override;
 
 	GOAP_AttackAction();
-
-	bool isDone = false;
 };

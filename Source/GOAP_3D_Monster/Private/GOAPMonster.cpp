@@ -1,6 +1,7 @@
 #include "GOAPMonster.h"
 
 #include "GOAP_AttackAction.h"
+#include "GOAP_FirstAttackAction.h"
 #include "GOAP_MoveToTargetAction.h"
 #include "GOAP_PickUpWeaponAction.h"
 #include "Kismet/GameplayStatics.h"
@@ -215,5 +216,6 @@ void AGOAPMonster::AddActions()
 	//AvailableActions.Add(new GOAP_MoveToTargetAction());
 	AvailableActions.Add(new GOAP_AttackAction());
 	AvailableActions.Add(new GOAP_PickUpWeaponAction());
+	AvailableActions.Add(new GOAP_FirstAttackAction());
 }
 

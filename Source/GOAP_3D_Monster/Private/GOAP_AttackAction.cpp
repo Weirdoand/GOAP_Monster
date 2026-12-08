@@ -8,7 +8,7 @@
 
 bool GOAP_AttackAction::IsActionDone()
 {
-	return isDone;
+	return bIsDone;
 }
 
 bool GOAP_AttackAction::SetupAction(AGOAPMonster* Monster)
@@ -35,7 +35,7 @@ void GOAP_AttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>
 bool GOAP_AttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)
 {
 	UE_LOG(LogTemp, Warning, TEXT("GOAP_ATTACKACTION"));
-	isDone = true;
+	bIsDone = true;
 	Monster->TargetActor = nullptr;
 	return true;
 }
@@ -53,7 +53,6 @@ void GOAP_AttackAction::SetTarget(AGOAPMonster* Monster)
 void GOAP_AttackAction::Reset()
 {
 	GOAPAction::Reset();
-	isDone = false;
 }
 
 GOAP_AttackAction::GOAP_AttackAction()

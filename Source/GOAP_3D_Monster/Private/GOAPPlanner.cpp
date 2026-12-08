@@ -89,41 +89,55 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 
 		for(int i = 0; i < ConnectedNodes.Num(); i++)
 		{
-			int OpenTempTracker = 0;
-			int ClosedTempTracker = 0;
+			// 检查node是否已经在close中, 有的话则表示已经处理过了跳过
+			bool bInClosed = false;
+			for (int j = 0; j < Closed.Num(); j++)
+			{
+				if(SameState(Closed[j]->State, ConnectedNodes[i]->State))
+				{
+					bInClosed = true;
+					break;
+				}
+			}
 			
-			for(int j = 0; j < Open.Num(); j++)
+			if (bInClosed)
 			{
-				if(!SameState(Open[j]->State, ConnectedNodes[i]->State))
+				delete ConnectedNodes[i];
+				continue;
+			}
+			
+			// 检查是否有相同状态的节点
+			GOAPNode* ExistingOpenNode = nullptr;
+			for (int j = 0; j < Open.Num(); j++)
+			{
+				if(SameState(Open[j]->State, ConnectedNodes[i]->State))
 				{
-					OpenTempTracker++;
+					ExistingOpenNode = Open[j];
+					break;
 				}
 			}
-			for(int j = 0; j < Closed.Num(); j++)
+			
+			int PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
+			if (ExistingOpenNode == nullptr)
 			{
-				if(!SameState(Closed[j]->State, ConnectedNodes[i]->State))
-				{
-					ClosedTempTracker++;
-				}
+				// 添加新节点
+				Open.Add(ConnectedNodes[i]);
+
+				ConnectedNodes[i]->Parent = CurrentNode;
+				ConnectedNodes[i]->RunningCost = PossibleG;
 			}
-			if(ClosedTempTracker == Closed.Num())
+			else if (ExistingOpenNode->RunningCost > PossibleG)
 			{
-				int PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
-				bool bPossibleGBetter = false;
-				if(OpenTempTracker == Open.Num())
-				{
-					Open.Add(ConnectedNodes[i]);
-					bPossibleGBetter = true;
-				}
-				else if(PossibleG < ConnectedNodes[i]->RunningCost)
-				{
-					bPossibleGBetter = true;
-				}
-				if(bPossibleGBetter)
-				{
-					ConnectedNodes[i]->Parent = CurrentNode;
-					ConnectedNodes[i]->RunningCost = PossibleG;
-				}
+				// 如果是已经处于激活状态的node, 则比较是否更省
+				// 更省则更新
+				ExistingOpenNode->Parent = CurrentNode;
+				ExistingOpenNode->RunningCost = PossibleG;
+				ExistingOpenNode->Action = ConnectedNodes[i]->Action;
+				delete ConnectedNodes[i];
+			}
+			else
+			{
+				delete ConnectedNodes[i];
 			}
 		}
 	}
