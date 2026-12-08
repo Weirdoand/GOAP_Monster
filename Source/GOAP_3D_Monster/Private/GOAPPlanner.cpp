@@ -51,7 +51,7 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 		
 		for(int i = 1; i < Open.Num(); i++)
 		{
-			int CurrentF = Open[i]->RunningCost + NodeHeuristic(StartNode->State, Open[i]->State, GoalConditions);
+			float CurrentF = Open[i]->RunningCost + NodeHeuristic(StartNode->State, Open[i]->State, GoalConditions);
 			if(CurrentF < SmallestF)
 			{
 				SmallestF = CurrentF;
@@ -117,7 +117,7 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 				}
 			}
 			
-			int PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
+			float PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
 			if (ExistingOpenNode == nullptr)
 			{
 				// 添加新节点
@@ -204,6 +204,9 @@ bool GOAPPlanner::IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>&
 
 bool GOAPPlanner::SameState(TMap<STATE_KEY, int>& Conditions, TMap<STATE_KEY, int>& State)
 {
+	if (Conditions.Num() != State.Num())
+		return false;
+		
 	for(TTuple<STATE_KEY, int> Condition : Conditions)
 	{
 		int* CurrentStateCondition = State.Find(Condition.Key);
@@ -228,7 +231,7 @@ int GOAPPlanner::NodeHeuristic(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY,
 	int Heuristic = 0;
 	for(TTuple<STATE_KEY, int, char> GoalCondition : GoalConditions)
 	{
-		if(StartState.Contains(GoalCondition.Get<0>()))
+		if(StartState.Contains(GoalCondition.Get<0>()) && State.Contains(GoalCondition.Get<0>()))
 		{
 			if(GoalCondition.Get<2>() == '<')
 			{

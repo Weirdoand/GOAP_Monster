@@ -41,6 +41,8 @@ void GOAP_FirstAttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY,
 bool GOAP_FirstAttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)
 {
 	UE_LOG(LogTemp, Warning, TEXT("GOAP_FirstAttackAction"));
+	
+	Monster->TargetActor = nullptr;
 	bIsDone = true;
 	
 	return true;
