@@ -2,9 +2,9 @@
 
 #include "GOAP_AttackAction.h"
 #include "GOAP_FirstAttackAction.h"
-#include "GOAP_MoveToTargetAction.h"
 #include "GOAP_PickUpWeaponAction.h"
 #include "Kismet/GameplayStatics.h"
+#include "Navigation/PathFollowingComponent.h"
 
 
 AGOAPMonster::AGOAPMonster()
@@ -67,7 +67,7 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 	int hasTarget = TargetActor != nullptr;
 	WorldState.Add(STATE_KEY::HasTarget, hasTarget);
 	
-	int inAttackRange = hasTarget ? FVector::Dist(GetActorLocation(), TargetActor->GetActorLocation()) <= InAttackRange : 0;
+	int inAttackRange = hasTarget ? FVector::Dist2D(GetActorLocation(), TargetActor->GetActorLocation()) <= InAttackRange : 0;
 	WorldState.Add(STATE_KEY::IsTargetInAttackRange, inAttackRange);
 	
 	int isDead = hasTarget ? false : true;
@@ -78,6 +78,23 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 	WorldState.Add(STATE_KEY::HasWeapon, bHasWeapon);
 	
 	return WorldState;
+}
+
+void AGOAPMonster::DoMoveActor(GOAPAction* CurrentAction)
+{
+	if (!CurrentAction || !MonsterAIController || !CurrentAction->Target)
+		return;
+	
+	float TargetRadius = 0.0f;
+	if (CurrentAction->Target->IsA<APawn>())
+	{
+		float DummyHalfHeight = 0.0f;
+		CurrentAction->Target->GetSimpleCollisionCylinder(TargetRadius, DummyHalfHeight);
+	}
+
+	// MoveToActor 即使传 false 也会默认加上 Pawn 目标的碰撞半径，这里提前扣除目标半径和缓冲
+	float AcceptanceRadius = FMath::Max(0.0f, CurrentAction->RequiredRange() - TargetRadius - 15.0f);
+	MonsterAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius, false);
 }
 
 void AGOAPMonster::OnMoveEnter()
@@ -103,8 +120,7 @@ void AGOAPMonster::OnMoveEnter()
 		
 		if (MonsterAIController != nullptr)
 		{
-			float AcceptanceRadius = 50.0f;
-			MonsterAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius);
+			DoMoveActor(CurrentAction);
 		}
 	}
 }
@@ -121,21 +137,45 @@ void AGOAPMonster::OnMoveTick(float DeltaTime)
 	
 	if (CurrentAction->Target)
 	{
-		float Dist = FVector::Dist(GetActorLocation(), CurrentAction->Target->GetActorLocation());
-		if (Dist <= 150.0f)
+		if (CheckTargetInRange(CurrentAction))
 		{
 			CurrentAction->bInRange = true;
 			ActionStateMachine->ChangeState(STATE_ACTION);
 		}
+		else if (MonsterAIController && 
+			MonsterAIController->GetMoveStatus() == EPathFollowingStatus::Idle)
+		{
+			DoMoveActor(CurrentAction);
+		}
+	}
+	else
+	{
+		ActionStateMachine->ChangeState(STATE_IDLE);
 	}
 }
 
 void AGOAPMonster::OnMoveExit()
 {
+	if (MonsterAIController) 
+		MonsterAIController->StopMovement();
 }
 
 void AGOAPMonster::OnActionEnter()
 {
+}
+
+bool AGOAPMonster::CheckTargetInRange(GOAPAction* CurrentAction)
+{
+	if (CurrentAction->Target)
+	{
+		float Dist = FVector::Dist2D(GetActorLocation(), CurrentAction->Target->GetActorLocation());
+		if (Dist > CurrentAction->RequiredRange())
+		{
+			return false;
+		}
+	}
+	
+	return true;
 }
 
 void AGOAPMonster::OnActionTick(float DeltaTime)
@@ -156,6 +196,12 @@ void AGOAPMonster::OnActionTick(float DeltaTime)
 	if (!PlannedActions.IsEmpty())
 	{
 		CurrentAction = *PlannedActions.Peek();
+		
+		// 判断目标是否逃出攻击范围, 逃出的话则切换Move追击
+		if (!CheckTargetInRange(CurrentAction))
+		{
+			CurrentAction->bInRange = false;
+		}
 		
 		// 是否需要靠近
 		bool bInRange = CurrentAction->RequiresInRange() ? CurrentAction->bInRange : true;

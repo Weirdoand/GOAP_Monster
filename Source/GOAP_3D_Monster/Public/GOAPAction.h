@@ -46,12 +46,13 @@ public:
 
 	//This is called by the FSM to execute a planned action
 	virtual bool Tick(AGOAPMonster* Monster, float DeltaTime) = 0;
-
-	//Called by the FSM when executing a planned action
-	//Some Actions can only be executing when within Range of a location in the world (GOAPAction::Target)
-	//Returns true if ship is at the GOAPAction::Target, false otherwise
+	
+	// 判断是否需要在范围内
 	virtual bool RequiresInRange() = 0;
 
 	virtual void SetTarget(AGOAPMonster* Monster) = 0;
+	
+	// 获取触发范围
+	virtual int RequiredRange() = 0;
 	
 };

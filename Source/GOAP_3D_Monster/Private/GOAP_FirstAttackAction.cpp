@@ -6,6 +6,11 @@
 #include "Kismet/GameplayStatics.h"
 
 
+int GOAP_FirstAttackAction::RequiredRange()
+{
+	return 100;
+}
+
 void GOAP_FirstAttackAction::Reset()
 {
 	GOAPAction::Reset();

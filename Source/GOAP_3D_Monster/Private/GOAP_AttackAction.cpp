@@ -6,6 +6,11 @@
 #include "GOAPMonster.h"
 #include "Kismet/GameplayStatics.h"
 
+int GOAP_AttackAction::RequiredRange()
+{
+	return 150;
+}
+
 bool GOAP_AttackAction::IsActionDone()
 {
 	return bIsDone;

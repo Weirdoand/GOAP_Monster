@@ -5,6 +5,11 @@
 #include "GOAPMonster.h"
 
 
+int GOAP_PickUpWeaponAction::RequiredRange()
+{
+	return 100;
+}
+
 void GOAP_PickUpWeaponAction::Reset()
 {
 	GOAPAction::Reset();

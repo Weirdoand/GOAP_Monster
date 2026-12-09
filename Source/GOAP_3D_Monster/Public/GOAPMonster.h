@@ -57,7 +57,8 @@ public:
 	
 	TArray<TTuple<STATE_KEY, int, char>> PickGoal();
 	TMap<STATE_KEY, int> GetWorldState();
-	
+	void DoMoveActor(GOAPAction* CurrentAction);
+
 	// 状态机
 	void OnIdleEnter();
 	void OnIdleTick(float DeltaTime);
@@ -68,6 +69,7 @@ public:
 	void OnMoveExit();
 	
 	void OnActionEnter();
+	bool CheckTargetInRange(GOAPAction* CurrentAction);
 	void OnActionTick(float DeltaTime);
 	void OnActionExit();
 	

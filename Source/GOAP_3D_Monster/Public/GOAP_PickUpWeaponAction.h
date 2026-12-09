@@ -11,6 +11,7 @@
 class GOAP_3D_MONSTER_API GOAP_PickUpWeaponAction : public GOAPAction
 {
 public:
+	virtual int RequiredRange() override;
 	virtual void Reset() override;
 	virtual bool IsActionDone() override;
 	virtual bool SetupAction(AGOAPMonster* Monster) override;
