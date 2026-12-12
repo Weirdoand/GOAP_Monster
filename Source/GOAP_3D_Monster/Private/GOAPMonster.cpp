@@ -70,7 +70,7 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 	int inAttackRange = hasTarget ? FVector::Dist2D(GetActorLocation(), TargetActor->GetActorLocation()) <= InAttackRange : 0;
 	WorldState.Add(STATE_KEY::IsTargetInAttackRange, inAttackRange);
 	
-	int isDead = hasTarget ? false : true;
+	int isDead = IsTargetDead();
 	WorldState.Add(STATE_KEY::IsTargetDead, isDead);
 	
 	WorldState.Add(STATE_KEY::IsHungry, 0);
@@ -127,7 +127,7 @@ void AGOAPMonster::OnMoveEnter()
 
 void AGOAPMonster::OnMoveTick(float DeltaTime)
 {
-	if (PlannedActions.IsEmpty())
+	if (PlannedActions.IsEmpty() || IsTargetDead())
 	{
 		ActionStateMachine->ChangeState(STATE_IDLE);
 		return;
@@ -150,6 +150,7 @@ void AGOAPMonster::OnMoveTick(float DeltaTime)
 	}
 	else
 	{
+		PlannedActions.Empty();
 		ActionStateMachine->ChangeState(STATE_IDLE);
 	}
 }
@@ -180,7 +181,7 @@ bool AGOAPMonster::CheckTargetInRange(GOAPAction* CurrentAction)
 
 void AGOAPMonster::OnActionTick(float DeltaTime)
 {
-	if (PlannedActions.IsEmpty())
+	if (PlannedActions.IsEmpty() || IsTargetDead())
 	{
 		ActionStateMachine->ChangeState(EMONSTER_STATES::STATE_IDLE);
 		return;
@@ -237,8 +238,11 @@ void AGOAPMonster::OnIdleEnter()
 void AGOAPMonster::OnIdleTick(float DeltaTime)
 {
 	// 给 Target Actor 赋值(测试时可以在 BeginPlay 里 FindActor 拿玩家)
-	if (!TargetActor)
+	if (!TargetActor || IsTargetDead())
+	{
+		PlannedActions.Empty();
 		return;
+	}
 	
 	if (PlannedActions.IsEmpty())
 	{
@@ -263,5 +267,15 @@ void AGOAPMonster::AddActions()
 	AvailableActions.Add(new GOAP_AttackAction());
 	AvailableActions.Add(new GOAP_PickUpWeaponAction());
 	AvailableActions.Add(new GOAP_FirstAttackAction());
+}
+
+bool AGOAPMonster::IsTargetDead() const
+{
+	if (!TargetActor)
+		return true;
+	
+	const UHealthComponent* TargetHealth = TargetActor->FindComponentByClass<UHealthComponent>();
+	// 找不到组件或血量归零表示死亡
+	return !TargetHealth || TargetHealth->IsDead();
 }
 

@@ -22,4 +22,6 @@ public:
 	virtual void Reset() override;
 
 	GOAP_AttackAction();
+	
+	float AttackInterval = 0;
 };

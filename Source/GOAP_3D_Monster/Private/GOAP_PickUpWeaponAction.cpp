@@ -13,22 +13,23 @@ int GOAP_PickUpWeaponAction::RequiredRange()
 void GOAP_PickUpWeaponAction::Reset()
 {
 	GOAPAction::Reset();
+	bIsDone = false;
 }
     
-    bool GOAP_PickUpWeaponAction::IsActionDone()
+bool GOAP_PickUpWeaponAction::IsActionDone()
+{
+    return bIsDone;
+}
+
+bool GOAP_PickUpWeaponAction::SetupAction(AGOAPMonster* Monster)
+{
+    return Monster->WeaponActor != nullptr;
+}
+
+bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+{
+    if (int* val = CurrentState.Find(STATE_KEY::HasWeapon))
     {
-    	return bIsDone;
-    }
-    
-    bool GOAP_PickUpWeaponAction::SetupAction(AGOAPMonster* Monster)
-    {
-    	return Monster->WeaponActor != nullptr;
-    }
-    
-    bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
-    {
-    	if (int* val = CurrentState.Find(STATE_KEY::HasWeapon))
-    	{
 		return *val > 0;
 	}
 	

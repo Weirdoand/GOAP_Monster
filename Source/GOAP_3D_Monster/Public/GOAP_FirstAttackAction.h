@@ -22,4 +22,6 @@ public:
 	virtual void SetTarget(AGOAPMonster* Monster) override;
 
 	GOAP_FirstAttackAction();
+	
+	float AttackInterval;
 };

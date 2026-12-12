@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "GOAPAction.h"
+#include "HealthComponent.h"
 #include "StateMachine.h"
 #include "GameFramework/Character.h"
 #include "GOAPMonster.generated.h"
@@ -77,4 +78,5 @@ public:
 	void AddActions();
 	bool bActionAdded = false;
 	
+	bool IsTargetDead() const;
 };

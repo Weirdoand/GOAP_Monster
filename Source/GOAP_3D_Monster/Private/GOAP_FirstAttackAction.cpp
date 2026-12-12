@@ -14,6 +14,8 @@ int GOAP_FirstAttackAction::RequiredRange()
 void GOAP_FirstAttackAction::Reset()
 {
 	GOAPAction::Reset();
+	AttackInterval = 1.0f;
+	bIsDone = false;
 }
 
 bool GOAP_FirstAttackAction::IsActionDone()
@@ -23,7 +25,7 @@ bool GOAP_FirstAttackAction::IsActionDone()
 
 bool GOAP_FirstAttackAction::SetupAction(AGOAPMonster* Monster)
 {
-	return true;
+	return Monster->TargetActor != nullptr;
 }
 
 bool GOAP_FirstAttackAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
@@ -45,10 +47,31 @@ void GOAP_FirstAttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY,
 
 bool GOAP_FirstAttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)
 {
+	if (AttackInterval < 1.0f)
+	{
+		AttackInterval += DeltaTime;
+		return true;
+	}
+	else if (!Target)
+	{
+		return false;
+	}
+	
 	UE_LOG(LogTemp, Warning, TEXT("GOAP_FirstAttackAction"));
 	
-	Monster->TargetActor = nullptr;
-	bIsDone = true;
+	UHealthComponent* hp = Target->FindComponentByClass<UHealthComponent>();
+	if (!hp)
+	{
+		return false;
+	}
+	
+	hp->TakeDamage(10);
+	
+	AttackInterval = 0;
+	if (hp->IsDead())
+	{
+		bIsDone = true;
+	}
 	
 	return true;
 }
