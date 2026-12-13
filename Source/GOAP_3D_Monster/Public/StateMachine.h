@@ -72,6 +72,9 @@ public:
 
 	void ChangeState(E statenext)
 	{
+		if (m_currentState == statenext)
+			return;
+		
 		if (m_pOwner)
 		{
 			CallbackOnExit callbackExit = m_statesOnExit[m_currentState];

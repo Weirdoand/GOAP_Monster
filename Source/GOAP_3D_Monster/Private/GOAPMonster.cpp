@@ -2,6 +2,7 @@
 
 #include "GOAP_AttackAction.h"
 #include "GOAP_FirstAttackAction.h"
+#include "GOAP_HealAction.h"
 #include "GOAP_PickUpWeaponAction.h"
 #include "Kismet/GameplayStatics.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -18,6 +19,7 @@ AGOAPMonster::AGOAPMonster()
 	
 	// 开局切换到Idle状态
 	ActionStateMachine->ChangeState(STATE_IDLE);
+	SelfHealthComponent = nullptr;
 }
 
 AGOAPMonster::~AGOAPMonster()
@@ -43,6 +45,8 @@ void AGOAPMonster::BeginPlay()
 		AddActions();
 		bActionAdded = true;
 	}
+	
+	SelfHealthComponent = FindComponentByClass<UHealthComponent>();
 }
 
 void AGOAPMonster::Tick(float DeltaTime)
@@ -55,6 +59,14 @@ void AGOAPMonster::Tick(float DeltaTime)
 TArray<TTuple<STATE_KEY, int, char>> AGOAPMonster::PickGoal()
 {
 	TArray<TTuple<STATE_KEY, int, char>> Goals;
+	
+	// 如果血量少, 优先回血
+	if (IsSelfLowHealth())
+	{
+		Goals.Add(MakeTuple(STATE_KEY::HealthLow, 0, '='));
+		return Goals;
+	}
+	
 	// Goals.Add(MakeTuple(STATE_KEY::IsTargetInAttackRange, 1, '='));
 	Goals.Add(MakeTuple(STATE_KEY::IsTargetDead, 1, '='));
 	return Goals;
@@ -74,7 +86,10 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 	WorldState.Add(STATE_KEY::IsTargetDead, isDead);
 	
 	WorldState.Add(STATE_KEY::IsHungry, 0);
-	WorldState.Add(STATE_KEY::HealthLow, 0);
+	
+	bool isHealthLow = IsSelfLowHealth();
+	WorldState.Add(STATE_KEY::HealthLow, isHealthLow);
+	
 	WorldState.Add(STATE_KEY::HasWeapon, bHasWeapon);
 	
 	return WorldState;
@@ -101,7 +116,7 @@ void AGOAPMonster::OnMoveEnter()
 {
 	if (PlannedActions.IsEmpty())
 	{
-		ActionStateMachine->ChangeState(EMONSTER_STATES::STATE_IDLE);
+		ResetClear();
 		return;
 	}
 	
@@ -113,8 +128,7 @@ void AGOAPMonster::OnMoveEnter()
 		
 		if (CurrentAction->Target == nullptr)
 		{
-			PlannedActions.Empty();
-			ActionStateMachine->ChangeState(EMONSTER_STATES::STATE_IDLE);
+			ResetClear();
 			return;
 		}
 		
@@ -125,11 +139,21 @@ void AGOAPMonster::OnMoveEnter()
 	}
 }
 
+void AGOAPMonster::ResetClear()
+{
+	PlannedActions.Empty();
+	CurrentPlanGoals.Empty();
+	ActionStateMachine->ChangeState(EMONSTER_STATES::STATE_IDLE);
+}
+
 void AGOAPMonster::OnMoveTick(float DeltaTime)
 {
-	if (PlannedActions.IsEmpty() || IsTargetDead())
+	if (PlannedActions.IsEmpty() || 
+		(IsTargetDead() && !IsSelfLowHealth()) || 
+		IsSelfDead() || 
+		CheckAndHandleInterrupt())
 	{
-		ActionStateMachine->ChangeState(STATE_IDLE);
+		ResetClear();
 		return;
 	}
 	
@@ -150,8 +174,7 @@ void AGOAPMonster::OnMoveTick(float DeltaTime)
 	}
 	else
 	{
-		PlannedActions.Empty();
-		ActionStateMachine->ChangeState(STATE_IDLE);
+		ResetClear();
 	}
 }
 
@@ -181,9 +204,12 @@ bool AGOAPMonster::CheckTargetInRange(GOAPAction* CurrentAction)
 
 void AGOAPMonster::OnActionTick(float DeltaTime)
 {
-	if (PlannedActions.IsEmpty() || IsTargetDead())
+	if (PlannedActions.IsEmpty() || 
+		(IsTargetDead() && !IsSelfLowHealth()) || 
+		IsSelfDead() || 
+		CheckAndHandleInterrupt())
 	{
-		ActionStateMachine->ChangeState(EMONSTER_STATES::STATE_IDLE);
+		ResetClear();
 		return;
 	}
 	
@@ -206,14 +232,12 @@ void AGOAPMonster::OnActionTick(float DeltaTime)
 		
 		// 是否需要靠近
 		bool bInRange = CurrentAction->RequiresInRange() ? CurrentAction->bInRange : true;
-		
 		if (bInRange)
 		{
 			bool bSuccess = CurrentAction->Tick(this, DeltaTime);
 			if (!bSuccess)
 			{
-				PlannedActions.Empty();
-				ActionStateMachine->ChangeState(STATE_IDLE);
+				ResetClear();
 			}
 		}
 		else
@@ -223,7 +247,7 @@ void AGOAPMonster::OnActionTick(float DeltaTime)
 	}
 	else
 	{
-		ActionStateMachine->ChangeState(STATE_IDLE);
+		ResetClear();
 	}
 }
 
@@ -238,9 +262,11 @@ void AGOAPMonster::OnIdleEnter()
 void AGOAPMonster::OnIdleTick(float DeltaTime)
 {
 	// 给 Target Actor 赋值(测试时可以在 BeginPlay 里 FindActor 拿玩家)
-	if (!TargetActor || IsTargetDead())
+	if (!TargetActor || 
+		(IsTargetDead() && !IsSelfLowHealth()) || 
+		IsSelfDead())
 	{
-		PlannedActions.Empty();
+		ResetClear();
 		return;
 	}
 	
@@ -249,6 +275,8 @@ void AGOAPMonster::OnIdleTick(float DeltaTime)
 		bool bSuccess = GOAPPlanner::Plan(this, false);
 		if (!bSuccess)
 			return;
+		
+		CurrentPlanGoals = PickGoal();
 	}
 	
 	if (!PlannedActions.IsEmpty())
@@ -267,6 +295,7 @@ void AGOAPMonster::AddActions()
 	AvailableActions.Add(new GOAP_AttackAction());
 	AvailableActions.Add(new GOAP_PickUpWeaponAction());
 	AvailableActions.Add(new GOAP_FirstAttackAction());
+	AvailableActions.Add(new GOAP_HealAction());
 }
 
 bool AGOAPMonster::IsTargetDead() const
@@ -278,4 +307,39 @@ bool AGOAPMonster::IsTargetDead() const
 	// 找不到组件或血量归零表示死亡
 	return !TargetHealth || TargetHealth->IsDead();
 }
+
+bool AGOAPMonster::CheckAndHandleInterrupt()
+{
+	TArray<TTuple<STATE_KEY, int, char>> DesiredGoals = PickGoal();
+	
+	if (DesiredGoals.Num() != CurrentPlanGoals.Num())
+		return true;
+	
+	int size = DesiredGoals.Num();
+	for (int i = 0; i < size; i++)
+	{
+		if (DesiredGoals[i] != CurrentPlanGoals[i])
+			return true;
+	}
+	
+	return false;
+}
+
+bool AGOAPMonster::IsSelfLowHealth() const
+{
+	if (!SelfHealthComponent)
+		return false;
+	
+	return SelfHealthComponent->IsHealthLow();
+}
+
+bool AGOAPMonster::IsSelfDead() const
+{
+	if (!SelfHealthComponent)
+		return true;
+	
+	return SelfHealthComponent->IsDead();
+}
+
+
 

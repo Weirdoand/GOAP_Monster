@@ -28,7 +28,6 @@ public:
 		STATE_ACTION,
 	};
 
-public:
 	virtual void BeginPlay() override;
 	
 	// 目标对象
@@ -42,12 +41,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	bool bHasWeapon = false;
 	
-public:	
 	virtual void Tick(float DeltaTime) override;
 	
 	// AI控制器
 	UPROPERTY()
 	AAIController* MonsterAIController;
+	
+	// 血量组件
+	UPROPERTY()
+	UHealthComponent* SelfHealthComponent;
 	
 	// 状态机指针
 	StateMachine<EMONSTER_STATES, AGOAPMonster>* ActionStateMachine;
@@ -55,6 +57,8 @@ public:
 	// GOAP动作列表
 	TArray<GOAPAction*> AvailableActions;
 	TQueue<GOAPAction*> PlannedActions;
+	// 记录当前的目标计划
+	TArray<TTuple<STATE_KEY, int, char>> CurrentPlanGoals;
 	
 	TArray<TTuple<STATE_KEY, int, char>> PickGoal();
 	TMap<STATE_KEY, int> GetWorldState();
@@ -66,6 +70,7 @@ public:
 	void OnIdleExit();
 	
 	void OnMoveEnter();
+	void ResetClear();
 	void OnMoveTick(float DeltaTime);
 	void OnMoveExit();
 	
@@ -78,5 +83,12 @@ public:
 	void AddActions();
 	bool bActionAdded = false;
 	
+	// 目标是否死亡
 	bool IsTargetDead() const;
+	// 检查目标是否需要变更
+	bool CheckAndHandleInterrupt();
+	// 自己是否处于低血量
+	bool IsSelfLowHealth() const;
+	// 自己是否死亡
+	bool IsSelfDead() const;
 };
