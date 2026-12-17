@@ -2,7 +2,7 @@
 
 
 #include "GOAP_PickUpWeaponAction.h"
-#include "GOAPMonster.h"
+#include "GOAPAgentComponent.h"
 
 
 int GOAP_PickUpWeaponAction::RequiredRange()
@@ -21,12 +21,12 @@ bool GOAP_PickUpWeaponAction::IsActionDone()
     return bIsDone;
 }
 
-bool GOAP_PickUpWeaponAction::SetupAction(AGOAPMonster* Monster)
+bool GOAP_PickUpWeaponAction::SetupAction(UGOAPAgentComponent* Agent)
 {
-    return Monster->WeaponActor != nullptr;
+    return Agent->GetWeaponTarget() != nullptr;
 }
 
-bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+bool GOAP_PickUpWeaponAction::CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState)
 {
     if (int* val = CurrentState.Find(STATE_KEY::HasWeapon))
     {
@@ -36,17 +36,16 @@ bool GOAP_PickUpWeaponAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STA
 	return false;
 }
 
-void GOAP_PickUpWeaponAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState)
+void GOAP_PickUpWeaponAction::ApplyEffects(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int>& SuccessorState)
 {
 	SuccessorState.Add(STATE_KEY::HasWeapon, 0);
 }
 
-bool GOAP_PickUpWeaponAction::Tick(AGOAPMonster* Monster, float DeltaTime)
+bool GOAP_PickUpWeaponAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 {
 	UE_LOG(LogTemp, Warning, TEXT("GOAP_PickUpWeaponAction"));
 	
-	Monster->InAttackRange = 150;
-	Monster->bHasWeapon = true;
+	Agent->SetHasWeapon(true);
 	
 	bIsDone = true;
 	return true;
@@ -57,9 +56,9 @@ bool GOAP_PickUpWeaponAction::RequiresInRange()
 	return true;
 }
 
-void GOAP_PickUpWeaponAction::SetTarget(AGOAPMonster* Monster)
+void GOAP_PickUpWeaponAction::SetTarget(UGOAPAgentComponent* Agent)
 {
-	Target = Cast<AActor>(Monster->WeaponActor);
+	Target = Cast<AActor>(Agent->GetWeaponTarget());
 }
 
 GOAP_PickUpWeaponAction::GOAP_PickUpWeaponAction()

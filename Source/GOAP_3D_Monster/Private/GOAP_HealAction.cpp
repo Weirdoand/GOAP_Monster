@@ -3,7 +3,8 @@
 
 #include "GOAP_HealAction.h"
 
-#include "GOAPMonster.h"
+#include "GOAPAgentComponent.h"
+#include "HealthComponent.h"
 
 
 void GOAP_HealAction::Reset()
@@ -19,16 +20,20 @@ bool GOAP_HealAction::IsActionDone()
 	return bIsDone;
 }
 
-bool GOAP_HealAction::SetupAction(AGOAPMonster* Monster)
+bool GOAP_HealAction::SetupAction(UGOAPAgentComponent* Agent)
 {
-	UHealthComponent* healthCom = Monster->SelfHealthComponent; 
+	if (!Agent)
+		return false;
+	
+	UHealthComponent* healthCom = Agent->SelfHealthComponent;
+	
 	if (!healthCom || healthCom->IsDead())
 		return false;
 	
 	return true;
 }
 
-bool GOAP_HealAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+bool GOAP_HealAction::CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState)
 {
 	if (int* val = CurrentState.Find(STATE_KEY::HealthLow))
 		return *val == 0;
@@ -36,14 +41,14 @@ bool GOAP_HealAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, 
 	return false;
 }
 
-void GOAP_HealAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState)
+void GOAP_HealAction::ApplyEffects(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int>& SuccessorState)
 {
 	SuccessorState.Add(STATE_KEY::HealthLow, 1);
 }
 
-bool GOAP_HealAction::Tick(AGOAPMonster* Monster, float DeltaTime)
+bool GOAP_HealAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 {
-	if (!Monster->SelfHealthComponent)
+	if (!Agent || !Agent->SelfHealthComponent)
 		return false;
 	
 	if (HealTimer < 1.5f)
@@ -52,9 +57,9 @@ bool GOAP_HealAction::Tick(AGOAPMonster* Monster, float DeltaTime)
 		return true;
 	}
 	
-	Monster->SelfHealthComponent->Heal(Monster->SelfHealthComponent->MaxHealth);
+	Agent->SelfHealthComponent->Heal(Agent->SelfHealthComponent->MaxHealth);
 	bIsDone = true;
-	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, FString::Printf(TEXT("Monster Hp: %f"), Monster->SelfHealthComponent->CurrentHealth));
+	GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Red, FString::Printf(TEXT("Agent Hp: %f"), Agent->SelfHealthComponent->CurrentHealth));
 	return true;
 }
 
@@ -63,7 +68,7 @@ bool GOAP_HealAction::RequiresInRange()
 	return false;
 }
 
-void GOAP_HealAction::SetTarget(AGOAPMonster* Monster)
+void GOAP_HealAction::SetTarget(UGOAPAgentComponent* Agent)
 {
 }
 

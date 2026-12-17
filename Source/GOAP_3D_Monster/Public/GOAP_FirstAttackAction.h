@@ -14,12 +14,12 @@ public:
 	virtual int RequiredRange() override;
 	virtual void Reset() override;
 	virtual bool IsActionDone() override;
-	virtual bool SetupAction(AGOAPMonster* Monster) override;
-	virtual bool CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState) override;
-	virtual void ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState) override;
-	virtual bool Tick(AGOAPMonster* Monster, float DeltaTime) override;
+	virtual bool SetupAction(UGOAPAgentComponent* Agent) override;
+	virtual bool CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState) override;
+	virtual void ApplyEffects(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int>& SuccessorState) override;
+	virtual bool Tick(UGOAPAgentComponent* Agent, float DeltaTime) override;
 	virtual bool RequiresInRange() override;
-	virtual void SetTarget(AGOAPMonster* Monster) override;
+	virtual void SetTarget(UGOAPAgentComponent* Agent) override;
 
 	GOAP_FirstAttackAction();
 	

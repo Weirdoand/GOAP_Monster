@@ -2,9 +2,7 @@
 
 
 #include "GOAP_AttackAction.h"
-
-#include "GOAPMonster.h"
-#include "Kismet/GameplayStatics.h"
+#include "GOAPAgentComponent.h"
 
 int GOAP_AttackAction::RequiredRange()
 {
@@ -16,12 +14,12 @@ bool GOAP_AttackAction::IsActionDone()
 	return bIsDone;
 }
 
-bool GOAP_AttackAction::SetupAction(AGOAPMonster* Monster)
+bool GOAP_AttackAction::SetupAction(UGOAPAgentComponent* Agent)
 {
-	return Monster->TargetActor != nullptr;
+	return Agent && Agent->GetCombatTarget() != nullptr;
 }
 
-bool GOAP_AttackAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY, int> CurrentState)
+bool GOAP_AttackAction::CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState)
 {
 	if (int* val = CurrentState.Find(STATE_KEY::IsTargetDead))
 	{
@@ -30,14 +28,14 @@ bool GOAP_AttackAction::CheckPreconditions(AGOAPMonster* Monster, TMap<STATE_KEY
 	return false;
 }
 
-void GOAP_AttackAction::ApplyEffects(AGOAPMonster* Monster, TMap<STATE_KEY, int>& SuccessorState)
+void GOAP_AttackAction::ApplyEffects(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int>& SuccessorState)
 {
 	SuccessorState.Add(STATE_KEY::IsTargetDead, 0);
 	SuccessorState.Add(STATE_KEY::HasWeapon, 1);
 	SuccessorState.Add(STATE_KEY::HasTarget, 1);
 }
 
-bool GOAP_AttackAction::Tick(AGOAPMonster* Monster, float DeltaTime)
+bool GOAP_AttackAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 {
 	if (AttackInterval < 1.0f)
 	{
@@ -73,9 +71,9 @@ bool GOAP_AttackAction::RequiresInRange()
 	return true;
 }
 
-void GOAP_AttackAction::SetTarget(AGOAPMonster* Monster)
+void GOAP_AttackAction::SetTarget(UGOAPAgentComponent* Agent)
 {
-	Target = Cast<AActor>(UGameplayStatics::GetPlayerCharacter(Monster->GetWorld(), 0));
+	Target = Agent ? Agent->GetCombatTarget() : nullptr;
 }
 
 void GOAP_AttackAction::Reset()

@@ -3,17 +3,25 @@
 
 #include "GOAPPlanner.h"
 #include "GOAPAction.h"
-#include "GOAPMonster.h"
+#include "GOAPAgentComponent.h"
+#include "GOAPAgentInterface.h"
 
-bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
+bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 {
-	for(int i = 0; i < Monster->AvailableActions.Num(); i++)
+	if (!Agent)
+		return false;
+	
+	IGOAPAgentInterface* AgentInterface = Agent->GetAgentInterface();
+	TArray<TTuple<STATE_KEY, int, char>> GoalConditions;
+	if (!AgentInterface || !AgentInterface->PickRoleGoals(GoalConditions))
+		return false;
+	
+	for(int i = 0; i < Agent->AvailableActions.Num(); i++)
 	{
-		Monster->AvailableActions[i]->Reset();
+		Agent->AvailableActions[i]->Reset();
 	}
 
 	GOAPNode* GoalNode = new GOAPNode();
-	TArray<TTuple<STATE_KEY, int, char>> GoalConditions = Monster->PickGoal();
 	TMap<STATE_KEY, int> GoalState;
 	for(TTuple<STATE_KEY, int, char> Condition : GoalConditions)
 	{
@@ -25,7 +33,7 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 	GoalNode->Parent = nullptr;
 	
 	GOAPNode* StartNode = new GOAPNode();
-	StartNode->State = Monster->GetWorldState();
+	AgentInterface->FillWorldState(StartNode->State);
 	StartNode->Action = nullptr;
 	StartNode->RunningCost = 0;
 	StartNode->Parent = nullptr;
@@ -80,12 +88,12 @@ bool GOAPPlanner::Plan(AGOAPMonster* Monster, bool bForwardSearch)
 			
 			for(int i = 0; i < ActionsToTake.Num(); i++)
 			{
-				Monster->PlannedActions.Enqueue(ActionsToTake[i]);
+				Agent->PlannedActions.Enqueue(ActionsToTake[i]);
 			}
 			return true;
 		}
 
-		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Monster);
+		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Agent);
 
 		for(int i = 0; i < ConnectedNodes.Num(); i++)
 		{
@@ -260,19 +268,19 @@ int GOAPPlanner::NodeHeuristic(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY,
 }
 
 //---------------------------------------------- YOUR CODE HERE ----------------------------------------------//
-TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, AGOAPMonster* Monster)
+TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, UGOAPAgentComponent* Agent)
 {
 	TArray<GOAPNode*> ConnectedNodes;
 
-	for (auto* Action: Monster->AvailableActions) {
-		if (!Action->SetupAction(Monster))
+	for (auto* Action: Agent->AvailableActions) {
+		if (!Action->SetupAction(Agent))
 			continue;
 	
-		if (Action->CheckPreconditions(Monster, Node->State)) {
+		if (Action->CheckPreconditions(Agent, Node->State)) {
 			GOAPNode* Neighbor = new GOAPNode();
 			Neighbor->Action = Action;
 			Neighbor->State = Node->State;
-			Action->ApplyEffects(Monster, Neighbor->State);
+			Action->ApplyEffects(Agent, Neighbor->State);
 			ConnectedNodes.Add(Neighbor);
 		}
 	}

@@ -4,13 +4,12 @@
 
 #include "CoreMinimal.h"
 
+class UGOAPAgentComponent;
+class GOAPAction;
+
 /**
  * 
  */
-
-class AGOAPMonster;
-
-class GOAPAction;
 
 enum STATE_KEY
 {	
@@ -38,11 +37,11 @@ class GOAP_3D_MONSTER_API GOAPPlanner
 {
 public:
 	
-	static bool Plan(AGOAPMonster* Monster, bool bForwardSearch);
+	static bool Plan(UGOAPAgentComponent* Agent, bool bForwardSearch);
 	
 	static bool IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>& CurrentState, TArray<TTuple<STATE_KEY, int, char>>& GoalConditions);
 
-	static TArray<GOAPNode*> Expand(GOAPNode* Node, AGOAPMonster* Monster);
+	static TArray<GOAPNode*> Expand(GOAPNode* Node, UGOAPAgentComponent* Agent);
 
 	static bool SameState(TMap<STATE_KEY, int>& Conditions, TMap<STATE_KEY, int>& State);
 
