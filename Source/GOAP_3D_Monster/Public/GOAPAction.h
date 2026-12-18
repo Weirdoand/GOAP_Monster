@@ -55,4 +55,8 @@ public:
 	// 获取触发范围
 	virtual int RequiredRange() = 0;
 	
+	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const
+	{
+		return ActionCost;
+	}
 };

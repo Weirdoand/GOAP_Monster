@@ -61,6 +61,23 @@ void GOAP_PickUpWeaponAction::SetTarget(UGOAPAgentComponent* Agent)
 	Target = Cast<AActor>(Agent->GetWeaponTarget());
 }
 
+float GOAP_PickUpWeaponAction::GetCost(UGOAPAgentComponent* AgentComponent) const
+{
+	if (!AgentComponent || !AgentComponent->GetOwner())
+		return ActionCost;
+	
+	AActor* WeaponActor = AgentComponent->GetWeaponTarget();
+	if (!WeaponActor)
+	{
+		return ActionCost;
+	}
+	
+	FVector playerPos = AgentComponent->GetOwner()->GetActorLocation();
+	FVector targetPos = WeaponActor->GetActorLocation();
+	float dist = FVector::Dist2D(playerPos, targetPos);
+	return ActionCost + dist / 500.0f;
+}
+
 GOAP_PickUpWeaponAction::GOAP_PickUpWeaponAction()
 {
 	ActionCost = 1.0f;

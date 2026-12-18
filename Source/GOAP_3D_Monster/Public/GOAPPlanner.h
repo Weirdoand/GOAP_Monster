@@ -41,7 +41,7 @@ public:
 	
 	static bool IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>& CurrentState, TArray<TTuple<STATE_KEY, int, char>>& GoalConditions);
 
-	static TArray<GOAPNode*> Expand(GOAPNode* Node, UGOAPAgentComponent* Agent);
+	static TArray<GOAPNode*> Expand(GOAPNode* Node, UGOAPAgentComponent* Agent, TArray<TUniquePtr<GOAPNode>>& NodePool);
 
 	static bool SameState(TMap<STATE_KEY, int>& Conditions, TMap<STATE_KEY, int>& State);
 

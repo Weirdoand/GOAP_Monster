@@ -11,6 +11,13 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 	if (!Agent)
 		return false;
 	
+	TArray<TUniquePtr<GOAPNode>> NodePool;
+	auto AllocNode = [&NodePool]() -> GOAPNode*
+	{
+		NodePool.Add(MakeUnique<GOAPNode>());
+		return NodePool.Last().Get();
+	};
+	
 	IGOAPAgentInterface* AgentInterface = Agent->GetAgentInterface();
 	TArray<TTuple<STATE_KEY, int, char>> GoalConditions;
 	if (!AgentInterface || !AgentInterface->PickRoleGoals(GoalConditions))
@@ -21,7 +28,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 		Agent->AvailableActions[i]->Reset();
 	}
 
-	GOAPNode* GoalNode = new GOAPNode();
+	GOAPNode* GoalNode = AllocNode();
 	TMap<STATE_KEY, int> GoalState;
 	for(TTuple<STATE_KEY, int, char> Condition : GoalConditions)
 	{
@@ -32,7 +39,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 	GoalNode->RunningCost = 0;
 	GoalNode->Parent = nullptr;
 	
-	GOAPNode* StartNode = new GOAPNode();
+	GOAPNode* StartNode = AllocNode();
 	AgentInterface->FillWorldState(StartNode->State);
 	StartNode->Action = nullptr;
 	StartNode->RunningCost = 0;
@@ -50,7 +57,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 		Open.Push(GoalNode);
 	}
 
-	int MaxRunningCost = 5;
+	int MaxRunningCost = 20;
 
 	while (Open.Num() > 0)
 	{
@@ -93,7 +100,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 			return true;
 		}
 
-		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Agent);
+		TArray<GOAPNode*> ConnectedNodes = Expand(CurrentNode, Agent, NodePool);
 
 		for(int i = 0; i < ConnectedNodes.Num(); i++)
 		{
@@ -110,7 +117,6 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 			
 			if (bInClosed)
 			{
-				delete ConnectedNodes[i];
 				continue;
 			}
 			
@@ -125,7 +131,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 				}
 			}
 			
-			float PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->ActionCost;
+			float PossibleG = CurrentNode->RunningCost + ConnectedNodes[i]->Action->GetCost(Agent);
 			if (ExistingOpenNode == nullptr)
 			{
 				// 添加新节点
@@ -141,11 +147,6 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 				ExistingOpenNode->Parent = CurrentNode;
 				ExistingOpenNode->RunningCost = PossibleG;
 				ExistingOpenNode->Action = ConnectedNodes[i]->Action;
-				delete ConnectedNodes[i];
-			}
-			else
-			{
-				delete ConnectedNodes[i];
 			}
 		}
 	}
@@ -164,7 +165,7 @@ bool GOAPPlanner::IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>&
 	for(TTuple<STATE_KEY, int, char> GoalCondition : GoalConditions)
 	{
 		CheckKeys.Add(GoalCondition.Get<0>());
-		if(CurrentState.Contains(GoalCondition.Get<0>()))
+		if(CurrentState.Contains(GoalCondition.Get<0>()) && StartState.Contains(GoalCondition.Get<0>()))
 		{
 			if(GoalCondition.Get<2>() == '<')
 			{
@@ -268,7 +269,7 @@ int GOAPPlanner::NodeHeuristic(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY,
 }
 
 //---------------------------------------------- YOUR CODE HERE ----------------------------------------------//
-TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, UGOAPAgentComponent* Agent)
+TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, UGOAPAgentComponent* Agent, TArray<TUniquePtr<GOAPNode>>& NodePool)
 {
 	TArray<GOAPNode*> ConnectedNodes;
 
@@ -276,8 +277,11 @@ TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, UGOAPAgentComponent* Agent
 		if (!Action->SetupAction(Agent))
 			continue;
 	
-		if (Action->CheckPreconditions(Agent, Node->State)) {
-			GOAPNode* Neighbor = new GOAPNode();
+		if (Action->CheckPreconditions(Agent, Node->State)) 
+		{
+			NodePool.Add(MakeUnique<GOAPNode>());
+			GOAPNode* Neighbor = NodePool.Last().Get();
+			
 			Neighbor->Action = Action;
 			Neighbor->State = Node->State;
 			Action->ApplyEffects(Agent, Neighbor->State);
