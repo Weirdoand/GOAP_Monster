@@ -18,12 +18,11 @@ public:
 	virtual ~GOAPAction();
 
 	AActor* Target;
-	
 	bool bInRange;
-
 	float ActionCost;
-	
 	bool bIsDone;
+	FVector TargetLocation = FVector::ZeroVector;
+	bool bHasTargetLocation = false;
 
 	//Called by GOAPPlanner
 	//As Actions are objects, they need to be reinitialised every time GOAPPlanner::Plan is called
@@ -55,8 +54,7 @@ public:
 	// 获取触发范围
 	virtual int RequiredRange() = 0;
 	
-	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const
-	{
-		return ActionCost;
-	}
+	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const;
+	
+	virtual bool HasValidTarget() const;
 };

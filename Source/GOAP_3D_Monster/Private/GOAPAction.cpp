@@ -18,4 +18,16 @@ void GOAPAction::Reset()
 	bInRange = false;
 	Target = nullptr;
 	bIsDone = false;
+	bHasTargetLocation = false;
+	TargetLocation = FVector::ZeroVector;
+}
+
+float GOAPAction::GetCost(UGOAPAgentComponent* AgentComponent) const
+{
+	return ActionCost;
+}
+
+bool GOAPAction::HasValidTarget() const
+{
+	return Target != nullptr || bHasTargetLocation;
 }

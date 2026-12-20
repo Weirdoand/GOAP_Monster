@@ -65,7 +65,7 @@ bool GOAP_FirstAttackAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 		return false;
 	}
 	
-	hp->TakeDamage(10);
+	hp->TakeDamage(10.0f, Agent ? Agent->GetOwner() : nullptr);
 	
 	AttackInterval = 0;
 	if (hp->IsDead())

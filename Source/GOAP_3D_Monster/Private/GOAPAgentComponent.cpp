@@ -84,7 +84,7 @@ void UGOAPAgentComponent::OnMoveEnter()
 	{
 		CurrentAction->SetTarget(this);
 		
-		if (CurrentAction->Target == nullptr)
+		if (!CurrentAction->HasValidTarget())
 		{
 			ResetClear();
 			return;
@@ -109,7 +109,7 @@ void UGOAPAgentComponent::OnMoveTick(float DeltaTime)
 	
 	GOAPAction* CurrentAction = *PlannedActions.Peek();
 	
-	if (CurrentAction->Target)
+	if (CurrentAction->HasValidTarget())
 	{
 		if (CheckTargetInRange(CurrentAction))
 		{
@@ -223,33 +223,54 @@ bool UGOAPAgentComponent::CheckAndHandleInterrupt()
 
 void UGOAPAgentComponent::DoMoveActor(GOAPAction* CurrentAction)
 {
-	if (!CurrentAction || !AgentAIController || !CurrentAction->Target)
+	if (!CurrentAction || !AgentAIController || !CurrentAction->HasValidTarget())
 		return;
 	
-	float TargetRadius = 0.0f;
-	if (CurrentAction->Target->IsA<APawn>())
+	if (CurrentAction->Target)
 	{
-		float DummyHalfHeight = 0.0f;
-		CurrentAction->Target->GetSimpleCollisionCylinder(TargetRadius, DummyHalfHeight);
+		float TargetRadius = 0.0f;
+		
+		// 存在对象
+		if (CurrentAction->Target->IsA<APawn>())
+		{
+			float DummyHalfHeight = 0.0f;
+			CurrentAction->Target->GetSimpleCollisionCylinder(TargetRadius, DummyHalfHeight);
+		}
+		
+		float AcceptanceRadius = FMath::Max(0.0f, CurrentAction->RequiredRange() - TargetRadius - 15.0f);
+		// MoveToActor 即使传 false 也会默认加上 Pawn 目标的碰撞半径，这里提前扣除目标半径和缓冲
+		AgentAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius, false);
 	}
-
-	// MoveToActor 即使传 false 也会默认加上 Pawn 目标的碰撞半径，这里提前扣除目标半径和缓冲
-	float AcceptanceRadius = FMath::Max(0.0f, CurrentAction->RequiredRange() - TargetRadius - 15.0f);
-	AgentAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius, false);
+	else if (CurrentAction->bHasTargetLocation)// 不存在对象, 但是存在之前遗留的对象位置
+	{
+		float AcceptanceRadius = FMath::Max(0.0f, CurrentAction->RequiredRange() - 15.0f);
+		AgentAIController->MoveToLocation(CurrentAction->TargetLocation, AcceptanceRadius, false);
+	}
 }
 
 bool UGOAPAgentComponent::CheckTargetInRange(GOAPAction* CurrentAction)
 {
-	if (CurrentAction && CurrentAction->Target && GetOwner())
+	if (!CurrentAction || !GetOwner())
+		return false;
+	
+	if (!CurrentAction->RequiresInRange())
+		return true;
+	
+	const FVector OwnerLocation = GetOwner()->GetActorLocation();
+	
+	if (CurrentAction->Target)
 	{
-		float Dist = FVector::Dist2D(GetOwner()->GetActorLocation(), CurrentAction->Target->GetActorLocation());
-		if (Dist > CurrentAction->RequiredRange())
-		{
-			return false;
-		}
+		const float Dist = FVector::Dist2D(OwnerLocation, CurrentAction->Target->GetActorLocation());
+		return Dist <= CurrentAction->RequiredRange();
 	}
 	
-	return true;
+	if (CurrentAction->bHasTargetLocation)
+	{
+		const float Dist = FVector::Dist2D(OwnerLocation, CurrentAction->TargetLocation);
+		return Dist <= CurrentAction->RequiredRange();
+	}
+	
+	return false;
 }
 
 bool UGOAPAgentComponent::IsTargetDead() const

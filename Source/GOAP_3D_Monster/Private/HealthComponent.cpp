@@ -3,6 +3,8 @@
 
 #include "HealthComponent.h"
 
+#include "Perception/AISense_Damage.h"
+
 
 // Sets default values for this component's properties
 UHealthComponent::UHealthComponent()
@@ -26,12 +28,17 @@ void UHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 }
 
-void UHealthComponent::TakeDamage(float Amount)
+void UHealthComponent::TakeDamage(float Amount, AActor* DamageInstigator)
 {
 	if (Amount <= 0.0f || IsDead())
 		return;
 	
 	CurrentHealth = FMath::Clamp(CurrentHealth - Amount, 0.0f, MaxHealth);
+	AActor* OwnerActor = GetOwner();
+	if (DamageInstigator && OwnerActor)
+	{
+		UAISense_Damage::ReportDamageEvent(GetWorld(), OwnerActor, DamageInstigator, Amount, DamageInstigator->GetActorLocation(), OwnerActor->GetActorLocation());
+	}
 	GEngine->AddOnScreenDebugMessage(-1, 5.0, FColor::Blue, FString::Printf(TEXT("TakeDamage: Damage: %f, CurrentHealth: %f."), Amount, CurrentHealth));
 }
 

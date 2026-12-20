@@ -19,6 +19,8 @@ enum STATE_KEY
 	IsTargetDead,
 	HealthLow,
 	HasWeapon,
+	IsPatrolling,
+	NeedInvestigate,
 };
 
 //This is a search node in the entire state space

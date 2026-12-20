@@ -35,7 +35,7 @@ public:
 	float LowHealthRatio = 0.3f;
 	
 	UFUNCTION(BlueprintCallable, Category = "Health")
-	void TakeDamage(float Amount);
+	void TakeDamage(float Amount, AActor* DamageInstigator);
 	UFUNCTION(BlueprintCallable, Category = "Health")
 	void Heal(float Amount);
 	UFUNCTION(BlueprintPure, Category = "Health")

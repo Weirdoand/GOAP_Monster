@@ -9,6 +9,10 @@ AActor* IGOAPAgentInterface::GetCombatTarget() const
 	return nullptr;
 }
 
+void IGOAPAgentInterface::SetCombatTarget(AActor* NewTarget)
+{
+}
+
 AActor* IGOAPAgentInterface::GetWeaponTarget() const
 {
 	return nullptr;
@@ -30,4 +34,22 @@ void IGOAPAgentInterface::FillWorldState(TMap<STATE_KEY, int>& OutState)
 bool IGOAPAgentInterface::PickRoleGoals(TArray<TTuple<STATE_KEY, int, char>>& OutGoals)
 {
 	return false;
+}
+
+FVector IGOAPAgentInterface::GetLastKnownLocation() const
+{
+	return FVector::ZeroVector;
+}
+
+bool IGOAPAgentInterface::HasLastKnownLocation() const
+{
+	return false;
+}
+
+void IGOAPAgentInterface::SetLastKnownLocation(const FVector& NewLocation)
+{
+}
+
+void IGOAPAgentInterface::ClearLastKnownLocation()
+{
 }

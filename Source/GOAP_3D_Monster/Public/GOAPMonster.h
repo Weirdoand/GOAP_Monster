@@ -15,12 +15,18 @@ UCLASS()
 class GOAP_3D_MONSTER_API AGOAPMonster : public ACharacter, public IGOAPAgentInterface
 {
 public:
+	virtual FVector GetLastKnownLocation() const override;
+	virtual bool HasLastKnownLocation() const override;
+	virtual void SetLastKnownLocation(const FVector& NewLocation) override;
+	virtual void ClearLastKnownLocation() override;
+
 	virtual AActor* GetCombatTarget() const override;
 	virtual AActor* GetWeaponTarget() const override;
 	virtual bool HasWeapon() const override;
 	virtual void SetHasWeapon(bool bNewHasWeapon) override;
 	virtual void FillWorldState(TMap<STATE_KEY, int>& OutState) override;
 	virtual bool PickRoleGoals(TArray<TTuple<STATE_KEY, int, char>>& OutGoals) override;
+	virtual void SetCombatTarget(AActor* NewTarget) override;
 
 private:
 	GENERATED_BODY()
@@ -33,7 +39,7 @@ public:
 	
 	// 目标对象
 	UPROPERTY()
-	ACharacter* TargetActor;
+	AActor* TargetActor;
 	// 攻击距离
 	UPROPERTY()
 	int32 InAttackRange;
@@ -43,12 +49,15 @@ public:
 	bool bHasWeapon = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "GOAP")
 	UGOAPAgentComponent* GOAPAgentComponent;
-	
-	virtual void Tick(float DeltaTime) override;
-	
 	// 血量组件
 	UPROPERTY()
 	UHealthComponent* SelfHealthComponent;
+	UPROPERTY()
+	FVector LastKnownTargetLocation = FVector::ZeroVector;
+	UPROPERTY()
+	bool bHasLastKnownTargetLocation = false;
+	
+	virtual void Tick(float DeltaTime) override;
 	
 	TArray<TTuple<STATE_KEY, int, char>> PickGoal();
 	TMap<STATE_KEY, int> GetWorldState();

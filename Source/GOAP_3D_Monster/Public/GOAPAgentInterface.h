@@ -23,6 +23,7 @@ class GOAP_3D_MONSTER_API IGOAPAgentInterface
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
+	virtual void SetCombatTarget(AActor* NewTarget);
 	// 返回当前敌对目标
 	virtual AActor* GetCombatTarget() const;
 	// 返回武器位置
@@ -31,4 +32,8 @@ public:
 	virtual void SetHasWeapon(bool bNewHasWeapon);
 	virtual void FillWorldState(TMap<STATE_KEY,int>& OutState);
 	virtual bool PickRoleGoals(TArray<TTuple<STATE_KEY, int, char>>& OutGoals);
+	virtual FVector GetLastKnownLocation() const;
+	virtual bool HasLastKnownLocation() const;
+	virtual void SetLastKnownLocation(const FVector& NewLocation);
+	virtual void ClearLastKnownLocation();
 };
