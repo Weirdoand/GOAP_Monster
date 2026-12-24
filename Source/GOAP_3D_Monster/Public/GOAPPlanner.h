@@ -21,6 +21,7 @@ enum STATE_KEY
 	HasWeapon,
 	IsPatrolling,
 	NeedInvestigate,
+	IsSafe,
 };
 
 //This is a search node in the entire state space

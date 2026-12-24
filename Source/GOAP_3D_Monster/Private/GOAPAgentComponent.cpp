@@ -109,7 +109,7 @@ void UGOAPAgentComponent::OnMoveTick(float DeltaTime)
 	
 	GOAPAction* CurrentAction = *PlannedActions.Peek();
 	
-	if (CurrentAction->HasValidTarget())
+	if (CurrentAction->HasValidTarget() && CurrentAction->SetupAction(this))
 	{
 		if (CheckTargetInRange(CurrentAction))
 		{
@@ -226,7 +226,7 @@ void UGOAPAgentComponent::DoMoveActor(GOAPAction* CurrentAction)
 	if (!CurrentAction || !AgentAIController || !CurrentAction->HasValidTarget())
 		return;
 	
-	if (CurrentAction->Target)
+	if (CurrentAction->Target.IsValid())
 	{
 		float TargetRadius = 0.0f;
 		
@@ -239,7 +239,7 @@ void UGOAPAgentComponent::DoMoveActor(GOAPAction* CurrentAction)
 		
 		float AcceptanceRadius = FMath::Max(0.0f, CurrentAction->RequiredRange() - TargetRadius - 15.0f);
 		// MoveToActor 即使传 false 也会默认加上 Pawn 目标的碰撞半径，这里提前扣除目标半径和缓冲
-		AgentAIController->MoveToActor(CurrentAction->Target, AcceptanceRadius, false);
+		AgentAIController->MoveToActor(CurrentAction->Target.Get(), AcceptanceRadius, false);
 	}
 	else if (CurrentAction->bHasTargetLocation)// 不存在对象, 但是存在之前遗留的对象位置
 	{
@@ -258,7 +258,7 @@ bool UGOAPAgentComponent::CheckTargetInRange(GOAPAction* CurrentAction)
 	
 	const FVector OwnerLocation = GetOwner()->GetActorLocation();
 	
-	if (CurrentAction->Target)
+	if (CurrentAction->Target.IsValid())
 	{
 		const float Dist = FVector::Dist2D(OwnerLocation, CurrentAction->Target->GetActorLocation());
 		return Dist <= CurrentAction->RequiredRange();
@@ -275,15 +275,13 @@ bool UGOAPAgentComponent::CheckTargetInRange(GOAPAction* CurrentAction)
 
 bool UGOAPAgentComponent::IsTargetDead() const
 {
-	if (IGOAPAgentInterface* AgentInterface = GetAgentInterface())
+	if (AActor* Actor = GetCombatTarget())
 	{
-		if (AActor* Actor = AgentInterface->GetCombatTarget())
-		{
-			UHealthComponent* TargetHealth = Actor->FindComponentByClass<UHealthComponent>();
-			// 找不到组件或血量归零表示死亡
-			return !TargetHealth || TargetHealth->IsDead();
-		}
+		UHealthComponent* TargetHealth = Actor->FindComponentByClass<UHealthComponent>();
+		// 找不到组件或血量归零表示死亡
+		return !TargetHealth || TargetHealth->IsDead();
 	}
+	
 	return true;
 }
 
@@ -298,18 +296,14 @@ bool UGOAPAgentComponent::IsSelfLowHealth() const
 bool UGOAPAgentComponent::IsSelfDead() const
 {
 	if (!SelfHealthComponent)
-		return true;
+		return false;
 	
 	return SelfHealthComponent->IsDead();
 }
 
 AActor* UGOAPAgentComponent::GetCombatTarget() const
 {
-	if (IGOAPAgentInterface* AgentInterface = GetAgentInterface())
-	{
-		return AgentInterface->GetCombatTarget();
-	}
-	return nullptr;
+	return CombatTarget;
 }
 
 AActor* UGOAPAgentComponent::GetWeaponTarget() const
@@ -351,6 +345,33 @@ void UGOAPAgentComponent::ClearActions()
 	
 	AvailableActions.Empty();
 	CurrentPlanGoals.Empty();
+}
+
+void UGOAPAgentComponent::SetCombatTarget(AActor* Actor)
+{
+	CombatTarget = Actor;
+}
+
+FVector UGOAPAgentComponent::GetLastKnownLocation() const
+{
+	return LastKnownTargetLocation;
+}
+
+bool UGOAPAgentComponent::HasLastKnownLocation() const
+{
+	return bHasLastKnownTargetLocation;
+}
+
+void UGOAPAgentComponent::SetLastKnownLocation(const FVector& NewLocation)
+{
+	LastKnownTargetLocation = NewLocation;
+	bHasLastKnownTargetLocation = true;
+}
+
+void UGOAPAgentComponent::ClearLastKnownLocation()
+{
+	bHasLastKnownTargetLocation = false;
+	LastKnownTargetLocation = FVector::ZeroVector;
 }
 
 // Called when the game starts

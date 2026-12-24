@@ -23,7 +23,7 @@ bool GOAP_PickUpWeaponAction::IsActionDone()
 
 bool GOAP_PickUpWeaponAction::SetupAction(UGOAPAgentComponent* Agent)
 {
-    return Agent->GetWeaponTarget() != nullptr;
+    return Agent && Agent->GetWeaponTarget() != nullptr;
 }
 
 bool GOAP_PickUpWeaponAction::CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState)
@@ -45,6 +45,16 @@ bool GOAP_PickUpWeaponAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 {
 	UE_LOG(LogTemp, Warning, TEXT("GOAP_PickUpWeaponAction"));
 	
+	AActor* Weapon = Agent->GetWeaponTarget();
+	if (!Weapon || Weapon != Target.Get())
+	{
+		// 武器被抢走, 回到Idle
+		return false;
+	}
+	
+	// 设置武器状态
+	Weapon->SetActorHiddenInGame(true);
+	Weapon->SetActorEnableCollision(false);
 	Agent->SetHasWeapon(true);
 	
 	bIsDone = true;

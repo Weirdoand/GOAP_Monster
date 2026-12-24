@@ -42,7 +42,7 @@ bool GOAP_AttackAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 		AttackInterval += DeltaTime;
 		return true;
 	}
-	else if (!Target)
+	else if (!Target.IsValid())
 	{
 		return false;
 	}

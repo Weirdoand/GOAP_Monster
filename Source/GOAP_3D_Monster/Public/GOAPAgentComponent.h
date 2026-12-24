@@ -28,6 +28,12 @@ public:
 	// 血量组件
 	UPROPERTY(VisibleAnywhere)
 	UHealthComponent* SelfHealthComponent;
+	UPROPERTY()
+	AActor* CombatTarget = nullptr;
+	UPROPERTY()
+	FVector LastKnownTargetLocation = FVector::ZeroVector;
+	UPROPERTY()
+	bool bHasLastKnownTargetLocation = false;
 	
 	// 定义状态枚举
 	enum EAGENT_STATES
@@ -48,6 +54,7 @@ public:
 	TArray<TTuple<STATE_KEY, int, char>> CurrentPlanGoals;
 
 	// 状态机
+#pragma region FSM 
 	void OnIdleEnter();
 	void OnIdleTick(float DeltaTime);
 	void OnIdleExit();
@@ -59,27 +66,43 @@ public:
 	void OnActionEnter();
 	void OnActionTick(float DeltaTime);
 	void OnActionExit();
+#pragma endregion
+	
+#pragma region 对象信息
+	// 对象
+	void SetCombatTarget(AActor* Actor);
+	// 获取角色
+	AActor* GetCombatTarget() const;
+	// 获取对象接口
+	IGOAPAgentInterface* GetAgentInterface() const;
+	
+	// 属性
+	// 目标是否死亡
+	bool IsTargetDead() const;
+	// 自己是否死亡
+	bool IsSelfDead() const;
+	// 自己是否处于低血量
+	bool IsSelfLowHealth() const;
+	
+	// 获取武器
+	AActor* GetWeaponTarget() const;
+	void SetHasWeapon(bool bNewWeapon);
+#pragma endregion
 	
 	void ResetClear();
 	// 检查目标是否需要变更
 	bool CheckAndHandleInterrupt();
 	void DoMoveActor(GOAPAction* CurrentAction);
 	bool CheckTargetInRange(GOAPAction* CurrentAction);
-	// 目标是否死亡
-	bool IsTargetDead() const;
-	// 自己是否处于低血量
-	bool IsSelfLowHealth() const;
-	// 自己是否死亡
-	bool IsSelfDead() const;
-	// 获取角色
-	AActor* GetCombatTarget() const;
-	// 获取武器
-	AActor* GetWeaponTarget() const;
-	// 获取对象接口
-	IGOAPAgentInterface* GetAgentInterface() const;
-	void SetHasWeapon(bool bNewWeapon);
 	void AddAction(GOAPAction* Action);
 	void ClearActions();
+
+#pragma region 记忆相关
+	FVector GetLastKnownLocation() const;
+	bool HasLastKnownLocation() const;
+	void SetLastKnownLocation(const FVector& NewLocation);
+	void ClearLastKnownLocation();
+#pragma endregion
 
 protected:
 	// Called when the game starts

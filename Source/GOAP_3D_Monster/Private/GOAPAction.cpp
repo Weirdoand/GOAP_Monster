@@ -16,7 +16,7 @@ GOAPAction::~GOAPAction()
 void GOAPAction::Reset()
 {
 	bInRange = false;
-	Target = nullptr;
+	Target.Reset();
 	bIsDone = false;
 	bHasTargetLocation = false;
 	TargetLocation = FVector::ZeroVector;
@@ -29,5 +29,5 @@ float GOAPAction::GetCost(UGOAPAgentComponent* AgentComponent) const
 
 bool GOAPAction::HasValidTarget() const
 {
-	return Target != nullptr || bHasTargetLocation;
+	return Target.IsValid() || bHasTargetLocation;
 }

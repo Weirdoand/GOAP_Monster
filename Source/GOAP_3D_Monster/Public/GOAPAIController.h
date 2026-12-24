@@ -24,6 +24,7 @@ protected:
 public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
+	virtual ETeamAttitude::Type GetTeamAttitudeTowards(const AActor& Other) const override;
 	bool IsCheckActor(AActor* Actor);
 
 	UFUNCTION()
@@ -35,4 +36,8 @@ public:
 	UAISenseConfig_Sight* SightConfig;
 	UPROPERTY()
 	UAISenseConfig_Damage* DamageConfig;
+	
+	void OnLoseTargetTimeout();
+	FTimerHandle LoseTargetTimerHandle;
+	FVector PendingLastKnownLocation = FVector::ZeroVector;
 };

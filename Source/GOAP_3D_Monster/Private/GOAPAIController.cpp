@@ -3,6 +3,7 @@
 
 #include "GOAPAIController.h"
 
+#include "GOAPAgentComponent.h"
 #include "GOAPMonster.h"
 #include "Perception/AIPerceptionComponent.h"
 
@@ -24,13 +25,19 @@ AGOAPAIController::AGOAPAIController()
 	SightConfig->PeripheralVisionAngleDegrees = 70.0f;
 	// 视觉刺激记忆时长
 	SightConfig->SetMaxAge(3.0f);
+	// 伤害刺激记忆时长
+	DamageConfig->SetMaxAge(5.0f);
+	
+	// 设置阵营, 0: 敌人, 1: 友军, 255: 无阵营/中立
+	SetGenericTeamId(FGenericTeamId(1));
+	
+	// 友军阵营, 过滤
+	SightConfig->DetectionByAffiliation.bDetectFriendlies = false;
 	// 阵营过滤, 检测敌人
 	SightConfig->DetectionByAffiliation.bDetectEnemies = true;
 	// 阵营过滤, 检测中立
 	SightConfig->DetectionByAffiliation.bDetectNeutrals = true;
 	
-	// 伤害刺激记忆时长
-	DamageConfig->SetMaxAge(5.0f);
 	
 	// 将视觉感知配置注册进感知组件
 	AIPerceptionComponent->ConfigureSense(*SightConfig);
@@ -56,57 +63,95 @@ void AGOAPAIController::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 }
 
+ETeamAttitude::Type AGOAPAIController::GetTeamAttitudeTowards(const AActor& Other) const
+{
+	const IGenericTeamAgentInterface* TeamInterface = Cast<const IGenericTeamAgentInterface>(&Other);
+	if (!TeamInterface)
+	{
+		if (const APawn* OtherPawn = Cast<const APawn>(&Other))
+		{
+			TeamInterface = Cast<const IGenericTeamAgentInterface>(OtherPawn->GetController());
+		}
+	}
+	
+	const FGenericTeamId TeamId = TeamInterface->GetGenericTeamId();
+	if (TeamId == FGenericTeamId::NoTeam)
+		return ETeamAttitude::Neutral;
+	
+	return TeamId == GetGenericTeamId() ? ETeamAttitude::Friendly : ETeamAttitude::Hostile;
+}
+
 bool AGOAPAIController::IsCheckActor(AActor* Actor)
 {
-	return !IsValid(Actor) || Actor == GetPawn() || Actor->IsA<AGOAPMonster>();
+	return !IsValid(Actor) || Actor == GetPawn() || Actor->Implements<UGOAPAgentInterface>();
 }
 
 void AGOAPAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	if (IsCheckActor(Actor))
+	if (IsCheckActor(Actor) || !GetPawn())
 		return;
 	
-	if (IGOAPAgentInterface* AgentInterface = Cast<IGOAPAgentInterface>(GetPawn()))
+	if (UGOAPAgentComponent* AgentComp = GetPawn()->FindComponentByClass<UGOAPAgentComponent>())
 	{
 		if (Stimulus.WasSuccessfullySensed())
 		{
-			AgentInterface->SetCombatTarget(Actor);
-			AgentInterface->ClearLastKnownLocation();
+			GetWorldTimerManager().ClearTimer(LoseTargetTimerHandle);
+			AgentComp->SetCombatTarget(Actor);
+			AgentComp->ClearLastKnownLocation();
 		}
 		else
 		{
-			if (AgentInterface->GetCombatTarget() != Actor)
+			if (AgentComp->GetCombatTarget() != Actor)
 				return;
-		
-			TArray<AActor*> Actors;
-			AIPerceptionComponent->GetCurrentlyPerceivedActors(nullptr, Actors);
 			
-			float dist = FLT_MAX;
-			AActor* Target = nullptr;
-			for (auto& Candidate : Actors)
-			{	
-				if (IsCheckActor(Candidate))
-					continue;
-				
-				FVector ActorLocation = Candidate->GetActorLocation();
-				FVector AILocation = GetPawn()->GetActorLocation();
-				float curDis = FVector::Distance(ActorLocation, AILocation); 
-				if (dist > curDis)
-				{
-					dist = curDis;
-					Target = Candidate;
-				}
-			}
-			
-			if (!Target)
-			{
-				AgentInterface->SetLastKnownLocation(Stimulus.StimulusLocation);
-			}
-			else
-				AgentInterface->ClearLastKnownLocation();
-			
-			AgentInterface->SetCombatTarget(Target);
+			PendingLastKnownLocation = Stimulus.StimulusLocation;
+			GetWorldTimerManager().SetTimer
+			(
+				LoseTargetTimerHandle,
+				this,
+				&AGOAPAIController::OnLoseTargetTimeout,
+				1.5f,
+				false
+			);
 		}
+	}
+}
+
+void AGOAPAIController::OnLoseTargetTimeout()
+{
+	if (!GetPawn())
+		return;
+	
+	if (UGOAPAgentComponent* AgentComponent = GetPawn()->FindComponentByClass<UGOAPAgentComponent>())
+	{
+		TArray<AActor*> Actors;
+		AIPerceptionComponent->GetCurrentlyPerceivedActors(nullptr, Actors);
+			
+		float dist = FLT_MAX;
+		AActor* Target = nullptr;
+		for (auto& Candidate : Actors)
+		{	
+			if (IsCheckActor(Candidate))
+				continue;
+				
+			FVector ActorLocation = Candidate->GetActorLocation();
+			FVector AILocation = GetPawn()->GetActorLocation();
+			float curDis = FVector::Distance(ActorLocation, AILocation); 
+			if (dist > curDis)
+			{
+				dist = curDis;
+				Target = Candidate;
+			}
+		}
+			
+		if (!Target)
+		{
+			AgentComponent->SetLastKnownLocation(PendingLastKnownLocation);
+		}
+		else
+			AgentComponent->ClearLastKnownLocation();
+			
+		AgentComponent->SetCombatTarget(Target);
 	}
 }
 

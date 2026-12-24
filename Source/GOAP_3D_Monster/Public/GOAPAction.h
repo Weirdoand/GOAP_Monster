@@ -17,7 +17,7 @@ public:
 	GOAPAction();
 	virtual ~GOAPAction();
 
-	AActor* Target;
+	TWeakObjectPtr<AActor> Target;
 	bool bInRange;
 	float ActionCost;
 	bool bIsDone;

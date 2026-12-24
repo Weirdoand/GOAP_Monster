@@ -27,8 +27,7 @@ bool GOAP_InvestigateAction::SetupAction(UGOAPAgentComponent* Agent)
 	if (!Agent)
 		return false;
 	
-	IGOAPAgentInterface* AgentInterface = Agent->GetAgentInterface();
-	return AgentInterface && AgentInterface->HasLastKnownLocation();
+	return Agent->HasLastKnownLocation();
 }
 
 bool GOAP_InvestigateAction::CheckPreconditions(UGOAPAgentComponent* Agent, TMap<STATE_KEY, int> CurrentState)
@@ -58,10 +57,7 @@ bool GOAP_InvestigateAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 	}
 	
 	bIsDone = true;
-	if (IGOAPAgentInterface* AgentInterface = Agent->GetAgentInterface())
-	{
-		AgentInterface->ClearLastKnownLocation();
-	}
+	Agent->ClearLastKnownLocation();
 	
 	return true;
 }
@@ -74,19 +70,13 @@ bool GOAP_InvestigateAction::RequiresInRange()
 void GOAP_InvestigateAction::SetTarget(UGOAPAgentComponent* Agent)
 {
 	if (!Agent)
-		return;
-	
-	if (IGOAPAgentInterface* AgentInterface = Agent->GetAgentInterface())
 	{
-		if (AgentInterface->HasLastKnownLocation())
-		{
-			TargetLocation = AgentInterface->GetLastKnownLocation();
-			bHasTargetLocation = true;
-			return;
-		}
+		bHasTargetLocation = false;
+		return;
 	}
-	bHasTargetLocation = false;
 	
+	TargetLocation = Agent->GetLastKnownLocation();
+	bHasTargetLocation = true;
 }
 
 int GOAP_InvestigateAction::RequiredRange()

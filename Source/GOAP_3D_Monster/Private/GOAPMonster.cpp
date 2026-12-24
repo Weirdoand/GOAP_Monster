@@ -9,36 +9,15 @@
 #include "GOAP_PatrolAction.h"
 #include "GOAP_PickUpWeaponAction.h"
 
-
-FVector AGOAPMonster::GetLastKnownLocation() const
-{
-	return bHasLastKnownTargetLocation ? LastKnownTargetLocation : FVector::ZeroVector;
-}
-
-bool AGOAPMonster::HasLastKnownLocation() const
-{
-	return bHasLastKnownTargetLocation;
-}
-
-void AGOAPMonster::SetLastKnownLocation(const FVector& NewLocation)
-{
-	LastKnownTargetLocation = NewLocation;
-	bHasLastKnownTargetLocation = true;
-}
-
-void AGOAPMonster::ClearLastKnownLocation()
-{
-	bHasLastKnownTargetLocation = false;
-	LastKnownTargetLocation = FVector::ZeroVector;
-}
-
-AActor* AGOAPMonster::GetCombatTarget() const
-{
-	return TargetActor;
-}
-
 AActor* AGOAPMonster::GetWeaponTarget() const
 {
+	if (!IsValid(WeaponActor) || 
+		WeaponActor->IsHidden() || 
+		WeaponActor->GetAttachParentActor() != nullptr)
+	{
+		return nullptr;
+	}
+	
 	return WeaponActor;
 }
 
@@ -67,11 +46,6 @@ bool AGOAPMonster::PickRoleGoals(TArray<TTuple<STATE_KEY, int, char>>& OutGoals)
 	return OutGoals.Num() > 0;
 }
 
-void AGOAPMonster::SetCombatTarget(AActor* NewTarget)
-{
-	TargetActor = NewTarget;
-}
-
 AGOAPMonster::AGOAPMonster()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -91,13 +65,9 @@ void AGOAPMonster::BeginPlay()
 	Super::BeginPlay();
 	
 	InAttackRange = 150.0f;
-	TargetActor = nullptr;
+	GOAPAgentComponent->CombatTarget = nullptr;
 	
-	if (!bActionAdded)
-	{
-		AddActions();
-		bActionAdded = true;
-	}
+	AddActions();
 	
 	SelfHealthComponent = FindComponentByClass<UHealthComponent>();
 }
@@ -112,17 +82,17 @@ TArray<TTuple<STATE_KEY, int, char>> AGOAPMonster::PickGoal()
 	TArray<TTuple<STATE_KEY, int, char>> Goals;
 	
 	// 如果血量少, 优先回血
-	if (IsSelfLowHealth())
+	if (GOAPAgentComponent->IsSelfLowHealth())
 	{
 		Goals.Add(MakeTuple(STATE_KEY::HealthLow, 0, '='));
 		return Goals;
 	}
 	
 	// 无效对象, 不用获取计划
-	if (!TargetActor || IsTargetDead())
+	if (!GOAPAgentComponent->CombatTarget || GOAPAgentComponent->IsTargetDead())
 	{
 		// 存在感激刺激的位置
-		if (bHasLastKnownTargetLocation)
+		if (GOAPAgentComponent->bHasLastKnownTargetLocation)
 		{
 			Goals.Add(MakeTuple(STATE_KEY::NeedInvestigate, 0, '='));
 		}
@@ -143,25 +113,25 @@ TMap<STATE_KEY, int> AGOAPMonster::GetWorldState()
 {
 	TMap<STATE_KEY, int> WorldState;
 	
-	int hasTarget = TargetActor != nullptr;
+	int hasTarget = GOAPAgentComponent->GetCombatTarget() != nullptr;
 	WorldState.Add(STATE_KEY::HasTarget, hasTarget);
 	
-	int inAttackRange = hasTarget ? FVector::Dist2D(GetActorLocation(), TargetActor->GetActorLocation()) <= InAttackRange : 0;
+	int inAttackRange = hasTarget ? FVector::Dist2D(GetActorLocation(), GOAPAgentComponent->CombatTarget->GetActorLocation()) <= InAttackRange : 0;
 	WorldState.Add(STATE_KEY::IsTargetInAttackRange, inAttackRange);
 	
-	int isDead = IsTargetDead();
+	int isDead = GOAPAgentComponent->IsTargetDead();
 	WorldState.Add(STATE_KEY::IsTargetDead, isDead);
 	
 	WorldState.Add(STATE_KEY::IsHungry, 0);
 	
-	bool isHealthLow = IsSelfLowHealth();
+	bool isHealthLow = GOAPAgentComponent->IsSelfLowHealth();
 	WorldState.Add(STATE_KEY::HealthLow, isHealthLow);
 	
 	WorldState.Add(STATE_KEY::HasWeapon, bHasWeapon);
 	
 	WorldState.Add(STATE_KEY::IsPatrolling, 0);
 	
-	WorldState.Add(STATE_KEY::NeedInvestigate, bHasLastKnownTargetLocation ? 1 : 0);
+	WorldState.Add(STATE_KEY::NeedInvestigate, GOAPAgentComponent->bHasLastKnownTargetLocation ? 1 : 0);
 	
 	return WorldState;
 }
@@ -177,30 +147,4 @@ void AGOAPMonster::AddActions()
 	GOAPAgentComponent->AddAction(new GOAP_HealAction());
 	GOAPAgentComponent->AddAction(new GOAP_PatrolAction());
 	GOAPAgentComponent->AddAction(new GOAP_InvestigateAction);
-}
-
-bool AGOAPMonster::IsTargetDead() const
-{
-	if (!TargetActor)
-		return true;
-	
-	const UHealthComponent* TargetHealth = TargetActor->FindComponentByClass<UHealthComponent>();
-	// 找不到组件或血量归零表示死亡
-	return !TargetHealth || TargetHealth->IsDead();
-}
-
-bool AGOAPMonster::IsSelfLowHealth() const
-{
-	if (!SelfHealthComponent)
-		return false;
-	
-	return SelfHealthComponent->IsHealthLow();
-}
-
-bool AGOAPMonster::IsSelfDead() const
-{
-	if (!SelfHealthComponent)
-		return true;
-	
-	return SelfHealthComponent->IsDead();
 }
