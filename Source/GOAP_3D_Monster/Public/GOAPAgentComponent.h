@@ -49,7 +49,7 @@ public:
 	
 	// GOAP动作列表
 	TArray<GOAPAction*> AvailableActions;
-	TQueue<GOAPAction*> PlannedActions;
+	TArray<GOAPAction*> PlannedActions;
 	// 记录当前的目标计划
 	TArray<TTuple<STATE_KEY, int, char>> CurrentPlanGoals;
 
@@ -102,6 +102,15 @@ public:
 	bool HasLastKnownLocation() const;
 	void SetLastKnownLocation(const FVector& NewLocation);
 	void ClearLastKnownLocation();
+#pragma endregion
+	
+#pragma region 调试开关
+	UPROPERTY(EditAnywhere, Category = "GOAP|Debug")
+	bool bShowGOAPDebug = true;
+	
+	FString StateToString(EAGENT_STATES State);
+	FString StateKeyToString(STATE_KEY State);
+	void DrawDebugInfo();
 #pragma endregion
 
 protected:

@@ -86,6 +86,11 @@ void GOAP_FirstAttackAction::SetTarget(UGOAPAgentComponent* Agent)
 	Target = Agent ? Agent->GetCombatTarget() : nullptr;
 }
 
+FString GOAP_FirstAttackAction::GetActionName() const
+{
+	return TEXT("FirstAttackAction");
+}
+
 GOAP_FirstAttackAction::GOAP_FirstAttackAction()
 {
 	ActionCost = 4;

@@ -1,9 +1,8 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "GOAPPlanner.h"
-#include "GOAPAction.h"
 #include "GOAPAgentComponent.h"
+#include "GOAPAction.h"
 #include "GOAPAgentInterface.h"
 
 bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
@@ -95,7 +94,7 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 			
 			for(int i = 0; i < ActionsToTake.Num(); i++)
 			{
-				Agent->PlannedActions.Enqueue(ActionsToTake[i]);
+				Agent->PlannedActions.Add(ActionsToTake[i]);
 			}
 			return true;
 		}
@@ -274,7 +273,7 @@ TArray<GOAPNode*> GOAPPlanner::Expand(GOAPNode* Node, UGOAPAgentComponent* Agent
 	TArray<GOAPNode*> ConnectedNodes;
 
 	for (auto* Action: Agent->AvailableActions) {
-		if (!Action->SetupAction(Agent))
+		if (Action->IsOnCooldown(Agent) || !Action->SetupAction(Agent))
 			continue;
 	
 		if (Action->CheckPreconditions(Agent, Node->State)) 

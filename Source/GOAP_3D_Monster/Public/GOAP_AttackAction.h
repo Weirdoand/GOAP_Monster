@@ -20,6 +20,7 @@ public:
 	virtual bool RequiresInRange() override;
 	virtual void SetTarget(UGOAPAgentComponent* Agent) override;
 	virtual void Reset() override;
+	virtual FString GetActionName() const override;
 
 	GOAP_AttackAction();
 	

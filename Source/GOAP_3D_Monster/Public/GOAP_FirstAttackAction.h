@@ -20,6 +20,7 @@ public:
 	virtual bool Tick(UGOAPAgentComponent* Agent, float DeltaTime) override;
 	virtual bool RequiresInRange() override;
 	virtual void SetTarget(UGOAPAgentComponent* Agent) override;
+	virtual FString GetActionName() const override;
 
 	GOAP_FirstAttackAction();
 	

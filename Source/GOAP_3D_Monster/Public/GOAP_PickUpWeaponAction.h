@@ -22,6 +22,7 @@ public:
 	virtual bool RequiresInRange() override;
 	virtual void SetTarget(UGOAPAgentComponent* Agent) override;
 	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const override;
+	virtual FString GetActionName() const override;
 
 	GOAP_PickUpWeaponAction();
 };

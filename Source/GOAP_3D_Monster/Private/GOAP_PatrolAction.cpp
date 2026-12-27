@@ -106,3 +106,8 @@ bool GOAP_PatrolAction::HasValidTarget() const
 {
 	return GOAPAction::HasValidTarget();
 }
+
+FString GOAP_PatrolAction::GetActionName() const
+{
+	return TEXT("Patrol");
+}

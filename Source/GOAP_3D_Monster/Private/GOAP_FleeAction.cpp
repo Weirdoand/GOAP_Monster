@@ -102,6 +102,11 @@ bool GOAP_FleeAction::HasValidTarget() const
 	return GOAPAction::HasValidTarget();
 }
 
+FString GOAP_FleeAction::GetActionName() const
+{
+	return TEXT("FleeAction");
+}
+
 GOAP_FleeAction::GOAP_FleeAction()
 {
 	ActionCost = 1.0f;

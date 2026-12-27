@@ -88,6 +88,11 @@ float GOAP_PickUpWeaponAction::GetCost(UGOAPAgentComponent* AgentComponent) cons
 	return ActionCost + dist / 500.0f;
 }
 
+FString GOAP_PickUpWeaponAction::GetActionName() const
+{
+	return TEXT("PickUp");
+}
+
 GOAP_PickUpWeaponAction::GOAP_PickUpWeaponAction()
 {
 	ActionCost = 1.0f;

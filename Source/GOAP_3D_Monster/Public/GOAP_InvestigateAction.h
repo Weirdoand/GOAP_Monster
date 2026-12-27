@@ -21,6 +21,7 @@ public:
 	virtual int RequiredRange() override;
 	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const override;
 	virtual bool HasValidTarget() const override;
+	virtual FString GetActionName() const override;
 	
 	float InvestigateTimer = 0.0f;
 };

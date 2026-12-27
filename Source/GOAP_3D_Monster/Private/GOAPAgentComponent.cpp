@@ -5,6 +5,7 @@
 
 #include "GOAPPlanner.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "DrawDebugHelpers.h"
 
 // Sets default values for this component's properties
 UGOAPAgentComponent::UGOAPAgentComponent()
@@ -78,7 +79,7 @@ void UGOAPAgentComponent::OnMoveEnter()
 		return;
 	}
 	
-	GOAPAction* CurrentAction = *PlannedActions.Peek();
+	GOAPAction* CurrentAction = PlannedActions[0];
 	
 	if (CurrentAction && CurrentAction->RequiresInRange())
 	{
@@ -107,7 +108,7 @@ void UGOAPAgentComponent::OnMoveTick(float DeltaTime)
 		return;
 	}
 	
-	GOAPAction* CurrentAction = *PlannedActions.Peek();
+	GOAPAction* CurrentAction = PlannedActions[0];
 	
 	if (CurrentAction->HasValidTarget() && CurrentAction->SetupAction(this))
 	{
@@ -148,16 +149,16 @@ void UGOAPAgentComponent::OnActionTick(float DeltaTime)
 		return;
 	}
 	
-	GOAPAction* CurrentAction = *PlannedActions.Peek();
+	GOAPAction* CurrentAction = PlannedActions[0];
 	
 	if (CurrentAction->IsActionDone())
 	{
-		PlannedActions.Dequeue(CurrentAction);
+		PlannedActions.RemoveAt(0);
 	}
 	
 	if (!PlannedActions.IsEmpty())
 	{
-		CurrentAction = *PlannedActions.Peek();
+		CurrentAction = PlannedActions[0];
 		
 		// 判断目标是否逃出攻击范围, 逃出的话则切换Move追击
 		if (!CheckTargetInRange(CurrentAction))
@@ -194,6 +195,11 @@ void UGOAPAgentComponent::OnActionExit()
 
 void UGOAPAgentComponent::ResetClear()
 {
+	if (!PlannedActions.IsEmpty() && PlannedActions[0])
+	{
+		PlannedActions[0]->AbortAction(this);
+	}
+	
 	PlannedActions.Empty();
 	CurrentPlanGoals.Empty();
 	ActionStateMachine->ChangeState(EAGENT_STATES::STATE_IDLE);
@@ -338,6 +344,8 @@ void UGOAPAgentComponent::AddAction(GOAPAction* Action)
 
 void UGOAPAgentComponent::ClearActions()
 {
+	PlannedActions.Empty();
+	
 	for (auto& val : AvailableActions)
 	{
 		delete val;
@@ -374,6 +382,77 @@ void UGOAPAgentComponent::ClearLastKnownLocation()
 	LastKnownTargetLocation = FVector::ZeroVector;
 }
 
+FString UGOAPAgentComponent::StateToString(EAGENT_STATES State)
+{
+	switch (State)
+	{
+	case EAGENT_STATES::STATE_ACTION:
+		return "STATE_ACTION";
+	case EAGENT_STATES::STATE_IDLE:
+		return "STATE_IDLE";
+	case EAGENT_STATES::STATE_MOVE:
+		return "STATE_MOVE";
+	}
+	
+	return "STATE_NOTHING";
+}
+
+FString UGOAPAgentComponent::StateKeyToString(STATE_KEY State)
+{
+	switch (State)
+	{
+	case HasTarget:
+		return "HasTarget";
+	case IsTargetInAttackRange:
+		return "IsTargetInAttackRange";
+	case IsHungry:
+		return "IsHungry";
+	case STATE_KEY::IsTargetDead:
+		return "IsTargetDead";
+	case HealthLow:
+		return "HealthLow";
+	case HasWeapon:
+		return "HasWeapon";
+	case IsPatrolling:
+		return "IsPatrolling";
+	case NeedInvestigate:
+		return "NeedInvestigate";
+	case IsSafe:
+		return "IsSafe";
+	}
+	
+	return "StateKey_Nothing";
+}
+
+void UGOAPAgentComponent::DrawDebugInfo()
+{
+	AActor* Owner = GetOwner();
+	UWorld* World = GetWorld();
+	if (!Owner || !World || !ActionStateMachine)
+		return;
+	
+	FString DebugText;
+	DebugText.Append(StateToString(ActionStateMachine->GetCurrentState()) + '\n');
+	
+	for (const auto& action : CurrentPlanGoals)
+	{
+		DebugText.Append(FString::Printf(TEXT("<%s%c%d>"), *StateKeyToString(action.Get<0>()), action.Get<2>(), action.Get<1>()));
+	}
+	
+	DebugText.Append("\n");
+	
+	for (auto& action : PlannedActions)
+	{
+		if (!action)
+			continue;
+		
+		DebugText.Append(action->GetActionName() + "(" + FString::Printf(TEXT("%.1f) "), action->GetCost(this)));
+	}
+	
+	DrawDebugString(World, Owner->GetActorLocation() + FVector(0, 0, 120.0f), 
+		DebugText, nullptr, FColor::Yellow, 0.0f, true);
+}
+
 // Called when the game starts
 void UGOAPAgentComponent::BeginPlay()
 {
@@ -403,10 +482,14 @@ void UGOAPAgentComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 			AgentAIController = Pawn->GetController<AAIController>();
 	}
 	
-	// ...
 	if (ActionStateMachine)
 	{
 		ActionStateMachine->Tick(DeltaTime);
+	}
+	
+	if (bShowGOAPDebug)
+	{
+		DrawDebugInfo();
 	}
 }
 

@@ -74,6 +74,9 @@ ETeamAttitude::Type AGOAPAIController::GetTeamAttitudeTowards(const AActor& Othe
 		}
 	}
 	
+	if (!TeamInterface)
+		return ETeamAttitude::Neutral;
+	
 	const FGenericTeamId TeamId = TeamInterface->GetGenericTeamId();
 	if (TeamId == FGenericTeamId::NoTeam)
 		return ETeamAttitude::Neutral;

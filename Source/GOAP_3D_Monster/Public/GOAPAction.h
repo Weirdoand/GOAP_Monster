@@ -23,6 +23,10 @@ public:
 	bool bIsDone;
 	FVector TargetLocation = FVector::ZeroVector;
 	bool bHasTargetLocation = false;
+	
+	// cd
+	float LastUseTime = -9999.0f;
+	float Cooldown = 0.0f;
 
 	//Called by GOAPPlanner
 	//As Actions are objects, they need to be reinitialised every time GOAPPlanner::Plan is called
@@ -57,4 +61,12 @@ public:
 	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const;
 	
 	virtual bool HasValidTarget() const;
+	
+	virtual FString GetActionName() const;
+	
+	virtual void AbortAction(UGOAPAgentComponent* AgentComponent);
+	
+	bool IsOnCooldown(const UGOAPAgentComponent* AgentComponent) const;
+	
+	void StartCooldown(const UGOAPAgentComponent* AgentComponent);
 };

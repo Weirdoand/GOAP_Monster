@@ -82,6 +82,11 @@ void GOAP_AttackAction::Reset()
 	AttackInterval = 1.0f;
 }
 
+FString GOAP_AttackAction::GetActionName() const
+{
+	return TEXT("Attack");
+}
+
 GOAP_AttackAction::GOAP_AttackAction()
 {
 	ActionCost = 1.0f;

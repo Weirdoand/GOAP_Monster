@@ -93,3 +93,8 @@ bool GOAP_InvestigateAction::HasValidTarget() const
 {
 	return GOAPAction::HasValidTarget();
 }
+
+FString GOAP_InvestigateAction::GetActionName() const
+{
+	return TEXT("Investigate");
+}

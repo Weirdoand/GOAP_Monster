@@ -77,6 +77,11 @@ int GOAP_HealAction::RequiredRange()
 	return 0;
 }
 
+FString GOAP_HealAction::GetActionName() const
+{
+	return TEXT("Heal");
+}
+
 GOAP_HealAction::GOAP_HealAction()
 {
 	ActionCost = 1.0f;

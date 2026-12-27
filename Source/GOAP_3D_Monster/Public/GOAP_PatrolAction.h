@@ -22,6 +22,7 @@ public:
 	virtual int RequiredRange() override;
 	virtual float GetCost(UGOAPAgentComponent* AgentComponent) const override;
 	virtual bool HasValidTarget() const override;
+	virtual FString GetActionName() const override;
 
 	GOAP_PatrolAction();
 	~GOAP_PatrolAction();
