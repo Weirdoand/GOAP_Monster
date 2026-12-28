@@ -51,7 +51,8 @@ void UGOAPAgentComponent::OnIdleTick(float DeltaTime)
 	
 	if (PlannedActions.IsEmpty())
 	{
-		bool bSuccess = GOAPPlanner::Plan(this, false);
+		float TotalCost = 0.0f;
+		bool bSuccess = GOAPPlanner::Plan(this, false, PlannedActions, TotalCost, true);
 		if (!bSuccess)
 			return;
 		
@@ -102,7 +103,8 @@ void UGOAPAgentComponent::OnMoveTick(float DeltaTime)
 {
 	if (PlannedActions.IsEmpty() || 
 		IsSelfDead() || 
-		CheckAndHandleInterrupt())
+		CheckAndHandleInterrupt() ||
+		ShouldReplanForBetterPath(DeltaTime))
 	{
 		ResetClear();
 		return;
@@ -143,7 +145,8 @@ void UGOAPAgentComponent::OnActionTick(float DeltaTime)
 {
 	if (PlannedActions.IsEmpty() || 
 		IsSelfDead() || 
-		CheckAndHandleInterrupt())
+		CheckAndHandleInterrupt() ||
+		(PlannedActions[0] && PlannedActions[0]->CanBeInterrupted() && ShouldReplanForBetterPath(DeltaTime)))
 	{
 		ResetClear();
 		return;
@@ -203,6 +206,7 @@ void UGOAPAgentComponent::ResetClear()
 	PlannedActions.Empty();
 	CurrentPlanGoals.Empty();
 	ActionStateMachine->ChangeState(EAGENT_STATES::STATE_IDLE);
+	ReplanTimer = 0.0f;
 }
 
 bool UGOAPAgentComponent::CheckAndHandleInterrupt()
@@ -355,6 +359,54 @@ void UGOAPAgentComponent::ClearActions()
 	CurrentPlanGoals.Empty();
 }
 
+bool UGOAPAgentComponent::ShouldReplanForBetterPath(float DeltaTime)
+{
+	if (PlannedActions.IsEmpty() || ReplanInterval <= 0.0f)
+		return false;
+	
+	ReplanTimer += DeltaTime;
+	if (ReplanTimer < ReplanInterval)
+		return false;
+	ReplanTimer = 0.0f;
+	
+	TArray<GOAPAction*> CandidateActions;
+	float CandidateCost = 0.0f;
+	if (!GOAPPlanner::Plan(this, false, CandidateActions, CandidateCost, false))
+		return false;
+	
+	if (CandidateActions.IsEmpty())
+		return false;
+	
+	// 动作序列完全一致
+	bool bSamePlan = (CandidateActions.Num() == PlannedActions.Num());
+	if (bSamePlan)
+	{
+		for (int i = 0; i < CandidateActions.Num(); i++)
+		{
+			if (CandidateActions[i] != PlannedActions[i])
+			{
+				bSamePlan = false;
+				break;
+			}
+		}
+	}
+	
+	if (bSamePlan)
+		return false;
+	
+	// 实时计算当前剩余计划的总代价
+	float CurrentRemainingCost = 0.0f;
+	for (const GOAPAction* Action : PlannedActions)
+	{
+		if (Action)
+		{
+			CurrentRemainingCost += Action->GetCost(this);
+		}
+	}
+	
+	return CandidateCost + ReplanCostThreshold < CurrentRemainingCost;
+}
+
 void UGOAPAgentComponent::SetCombatTarget(AActor* Actor)
 {
 	CombatTarget = Actor;
@@ -449,6 +501,18 @@ void UGOAPAgentComponent::DrawDebugInfo()
 		DebugText.Append(action->GetActionName() + "(" + FString::Printf(TEXT("%.1f) "), action->GetCost(this)));
 	}
 	
+	if (CombatTarget)
+	{
+		DebugText.Append("\n");
+		
+		FVector TargetLocation = CombatTarget->GetActorLocation();
+		FVector OwnerLocation = Owner->GetActorLocation();
+		int Dist = FVector::Distance(TargetLocation, OwnerLocation);
+		DebugText.Append(FString::Printf(TEXT("Distance: %i"), Dist));
+	}
+	
+	
+	
 	DrawDebugString(World, Owner->GetActorLocation() + FVector(0, 0, 120.0f), 
 		DebugText, nullptr, FColor::Yellow, 0.0f, true);
 }
@@ -468,6 +532,8 @@ void UGOAPAgentComponent::BeginPlay()
 		
 		SelfHealthComponent = Actor->GetComponentByClass<UHealthComponent>();
 	}
+	
+	ReplanTimer = FMath::FRandRange(0.0f, ReplanInterval);
 }
 
 

@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "GOAP_PatrolAction.h"
+#include "Action/GOAP_PatrolAction.h"
 
 #include "GOAPAgentComponent.h"
 #include "NavigationSystem.h"

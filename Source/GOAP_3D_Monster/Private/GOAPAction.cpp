@@ -64,3 +64,8 @@ void GOAPAction::StartCooldown(const UGOAPAgentComponent* AgentComponent)
 	
 	LastUseTime = AgentComponent->GetWorld()->GetTimeSeconds();
 }
+
+bool GOAPAction::CanBeInterrupted() const
+{
+	return true;
+}

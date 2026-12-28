@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "GOAP_FirstAttackAction.h"
+#include "Action/GOAP_FirstAttackAction.h"
 
 #include "GOAPAgentComponent.h"
 
@@ -14,7 +14,7 @@ int GOAP_FirstAttackAction::RequiredRange()
 void GOAP_FirstAttackAction::Reset()
 {
 	GOAPAction::Reset();
-	AttackInterval = 1.0f;
+	AttackInterval = 0.0f;
 	bIsDone = false;
 }
 
@@ -68,10 +68,7 @@ bool GOAP_FirstAttackAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 	hp->TakeDamage(10.0f, Agent ? Agent->GetOwner() : nullptr);
 	
 	AttackInterval = 0;
-	if (hp->IsDead())
-	{
-		bIsDone = true;
-	}
+	bIsDone = true;
 	
 	return true;
 }

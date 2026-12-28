@@ -2,12 +2,14 @@
 
 #include "GOAPAgentComponent.h"
 #include "GOAPAIController.h"
-#include "GOAP_AttackAction.h"
-#include "GOAP_FirstAttackAction.h"
-#include "GOAP_HealAction.h"
-#include "GOAP_InvestigateAction.h"
-#include "GOAP_PatrolAction.h"
-#include "GOAP_PickUpWeaponAction.h"
+#include "Action/GOAP_AttackAction.h"
+#include "Action/GOAP_DashAttackAction.h"
+#include "Action/GOAP_FirstAttackAction.h"
+#include "Action/GOAP_HealAction.h"
+#include "Action/GOAP_HeavyAttackAction.h"
+#include "Action/GOAP_InvestigateAction.h"
+#include "Action/GOAP_PatrolAction.h"
+#include "Action/GOAP_PickUpWeaponAction.h"
 
 AActor* AGOAPMonster::GetWeaponTarget() const
 {
@@ -147,4 +149,6 @@ void AGOAPMonster::AddActions()
 	GOAPAgentComponent->AddAction(new GOAP_HealAction());
 	GOAPAgentComponent->AddAction(new GOAP_PatrolAction());
 	GOAPAgentComponent->AddAction(new GOAP_InvestigateAction);
+	GOAPAgentComponent->AddAction(new GOAP_HeavyAttackAction());
+	GOAPAgentComponent->AddAction(new GOAP_DashAttackAction());
 }

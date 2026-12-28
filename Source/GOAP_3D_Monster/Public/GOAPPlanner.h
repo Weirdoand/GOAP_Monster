@@ -40,7 +40,7 @@ class GOAP_3D_MONSTER_API GOAPPlanner
 {
 public:
 	
-	static bool Plan(UGOAPAgentComponent* Agent, bool bForwardSearch);
+	static bool Plan(UGOAPAgentComponent* Agent, bool bForwardSearch, TArray<GOAPAction*>& OutActions, float& OutTotalCost, bool bResetActions = true);
 	
 	static bool IsGoal(TMap<STATE_KEY, int>& StartState, TMap<STATE_KEY, int>& CurrentState, TArray<TTuple<STATE_KEY, int, char>>& GoalConditions);
 

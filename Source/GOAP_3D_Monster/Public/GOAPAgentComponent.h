@@ -34,6 +34,11 @@ public:
 	FVector LastKnownTargetLocation = FVector::ZeroVector;
 	UPROPERTY()
 	bool bHasLastKnownTargetLocation = false;
+	UPROPERTY(EditAnywhere, Category = "GOAP|Replan", meta = (ClampMin = "0.0"))
+	float ReplanInterval = 0.3f;
+	UPROPERTY(EditAnywhere, Category = "GOAP|Replan", meta = (ClampMin = "0.0"))
+	float ReplanCostThreshold = 0.5f;
+	float ReplanTimer = 0.0f;
 	
 	// 定义状态枚举
 	enum EAGENT_STATES
@@ -96,6 +101,7 @@ public:
 	bool CheckTargetInRange(GOAPAction* CurrentAction);
 	void AddAction(GOAPAction* Action);
 	void ClearActions();
+	bool ShouldReplanForBetterPath(float DeltaTime);
 
 #pragma region 记忆相关
 	FVector GetLastKnownLocation() const;

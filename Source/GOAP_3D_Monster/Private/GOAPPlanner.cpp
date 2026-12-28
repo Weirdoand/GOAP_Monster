@@ -5,10 +5,14 @@
 #include "GOAPAction.h"
 #include "GOAPAgentInterface.h"
 
-bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
+bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch, TArray<GOAPAction*>& OutActions,
+	float& OutTotalCost, bool bResetActions)
 {
 	if (!Agent)
 		return false;
+	
+	OutActions.Empty();
+	OutTotalCost = 0.0f;
 	
 	TArray<TUniquePtr<GOAPNode>> NodePool;
 	auto AllocNode = [&NodePool]() -> GOAPNode*
@@ -22,9 +26,12 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 	if (!AgentInterface || !AgentInterface->PickRoleGoals(GoalConditions))
 		return false;
 	
-	for(int i = 0; i < Agent->AvailableActions.Num(); i++)
+	if (bResetActions)
 	{
-		Agent->AvailableActions[i]->Reset();
+		for(int i = 0; i < Agent->AvailableActions.Num(); i++)
+		{
+			Agent->AvailableActions[i]->Reset();
+		}
 	}
 
 	GOAPNode* GoalNode = AllocNode();
@@ -86,6 +93,9 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 		if(IsGoal(StartNode->State, CurrentNode->State,GoalConditions))
 		{
 			TArray<GOAPAction*> ActionsToTake;
+			
+			OutTotalCost = CurrentNode->RunningCost;
+			
 			while(CurrentNode->Parent)
 			{
 				ActionsToTake.Add(CurrentNode->Action);
@@ -94,8 +104,9 @@ bool GOAPPlanner::Plan(UGOAPAgentComponent* Agent, bool bForwardSearch)
 			
 			for(int i = 0; i < ActionsToTake.Num(); i++)
 			{
-				Agent->PlannedActions.Add(ActionsToTake[i]);
+				OutActions.Add(ActionsToTake[i]);
 			}
+			
 			return true;
 		}
 

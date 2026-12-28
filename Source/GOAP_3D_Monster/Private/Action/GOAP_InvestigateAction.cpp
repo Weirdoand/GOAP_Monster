@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "GOAP_InvestigateAction.h"
+#include "Action/GOAP_InvestigateAction.h"
 
 #include "GOAPAgentComponent.h"
 #include "GOAPAgentInterface.h"

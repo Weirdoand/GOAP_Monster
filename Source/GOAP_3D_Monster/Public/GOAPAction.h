@@ -69,4 +69,6 @@ public:
 	bool IsOnCooldown(const UGOAPAgentComponent* AgentComponent) const;
 	
 	void StartCooldown(const UGOAPAgentComponent* AgentComponent);
+	
+	virtual bool CanBeInterrupted() const;
 };

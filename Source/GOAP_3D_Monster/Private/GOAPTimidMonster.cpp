@@ -5,10 +5,10 @@
 
 #include "GOAPAgentComponent.h"
 #include "GOAPAIController.h"
-#include "GOAP_FirstAttackAction.h"
-#include "GOAP_FleeAction.h"
-#include "GOAP_InvestigateAction.h"
-#include "GOAP_PatrolAction.h"
+#include "Action/GOAP_FirstAttackAction.h"
+#include "Action/GOAP_FleeAction.h"
+#include "Action/GOAP_InvestigateAction.h"
+#include "Action/GOAP_PatrolAction.h"
 
 
 // Sets default values

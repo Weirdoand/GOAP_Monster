@@ -1,7 +1,7 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "GOAP_AttackAction.h"
+#include "Action/GOAP_AttackAction.h"
 #include "GOAPAgentComponent.h"
 
 int GOAP_AttackAction::RequiredRange()
@@ -58,10 +58,7 @@ bool GOAP_AttackAction::Tick(UGOAPAgentComponent* Agent, float DeltaTime)
 	hp->TakeDamage(30, Agent ? Agent->GetOwner() : nullptr);
 	
 	AttackInterval = 0;
-	if (hp->IsDead())
-	{
-		bIsDone = true;
-	}
+	bIsDone = true;
 	
 	return true;
 }
@@ -79,7 +76,7 @@ void GOAP_AttackAction::SetTarget(UGOAPAgentComponent* Agent)
 void GOAP_AttackAction::Reset()
 {
 	GOAPAction::Reset();
-	AttackInterval = 1.0f;
+	AttackInterval = 0.0f;
 }
 
 FString GOAP_AttackAction::GetActionName() const
@@ -89,5 +86,6 @@ FString GOAP_AttackAction::GetActionName() const
 
 GOAP_AttackAction::GOAP_AttackAction()
 {
-	ActionCost = 1.0f;
+	ActionCost = 3.0f;
+	Cooldown = 0.0f;
 }
