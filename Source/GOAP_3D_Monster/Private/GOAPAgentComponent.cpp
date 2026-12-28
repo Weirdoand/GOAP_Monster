@@ -157,6 +157,13 @@ void UGOAPAgentComponent::OnActionTick(float DeltaTime)
 	if (CurrentAction->IsActionDone())
 	{
 		PlannedActions.RemoveAt(0);
+		
+		// 切换 Action 需要给下一个 Action 设置目标
+		// 当前设置目标是在 OnMoveEnter 的时候进行设置的
+		if (!PlannedActions.IsEmpty() && PlannedActions[0])
+		{
+			PlannedActions[0]->SetTarget(this);
+		}
 	}
 	
 	if (!PlannedActions.IsEmpty())
@@ -164,7 +171,7 @@ void UGOAPAgentComponent::OnActionTick(float DeltaTime)
 		CurrentAction = PlannedActions[0];
 		
 		// 判断目标是否逃出攻击范围, 逃出的话则切换Move追击
-		if (!CheckTargetInRange(CurrentAction))
+		if (PlannedActions[0]->CanBeInterrupted() && !CheckTargetInRange(CurrentAction))
 		{
 			CurrentAction->bInRange = false;
 		}
